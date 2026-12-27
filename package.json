@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "simulate": "tsx tests/simulation/run.ts",
+    "balance": "tsx --disable-warning=ExperimentalWarning scripts/balance-report.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @lastlantern/web typecheck"
   },
   "devDependencies": {

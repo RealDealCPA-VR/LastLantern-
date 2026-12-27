@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "lib": ["ES2023", "DOM"] },
-  "include": ["packages/*/src", "apps/server/src", "tests", "playwright.config.ts"]
+  "include": ["packages/*/src", "apps/server/src", "tests", "scripts/*.ts", "playwright.config.ts"]
 }

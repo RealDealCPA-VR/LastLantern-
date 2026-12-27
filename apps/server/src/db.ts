@@ -11,6 +11,8 @@ import type { AnyGameEvent, MatchState } from '@lastlantern/rules';
  * - matches: authoritative state snapshot per committed transition
  * - match_events: append-only event log (secrets included — never served raw)
  * - reports: moderation reports
+ * - match_results: one anonymous row per finished match (counts only: no names, ids or chat), kept
+ *   past chat retention so `pnpm balance` can measure win rates from real games
  */
 export class Store {
   readonly db: DatabaseSync;
@@ -52,6 +54,19 @@ export class Store {
         body TEXT NOT NULL,
         PRIMARY KEY (match_id, seq)
       );
+      CREATE TABLE IF NOT EXISTS match_results (
+        match_id TEXT PRIMARY KEY,
+        ruleset TEXT NOT NULL,
+        ended_at INTEGER NOT NULL,
+        seats INTEGER NOT NULL,
+        humans INTEGER NOT NULL,
+        human_veil INTEGER NOT NULL,
+        rescue_night INTEGER NOT NULL,
+        rounds INTEGER NOT NULL,
+        winner TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        debug INTEGER NOT NULL DEFAULT 0
+      );
       CREATE TABLE IF NOT EXISTS reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         room_code TEXT NOT NULL,
@@ -64,6 +79,7 @@ export class Store {
         created_at INTEGER NOT NULL
       );
     `);
+    this.backfillResults();
   }
 
   private s(sql: string) {
@@ -112,8 +128,9 @@ export class Store {
 
   // matches ----------------------------------------------------------------
   /** Commit a state snapshot and its new events atomically. */
-  commitMatch(roomCode: string, state: MatchState, events: readonly AnyGameEvent[]): void {
+  commitMatch(roomCode: string, state: MatchState, events: readonly AnyGameEvent[], opts: { debug?: boolean } = {}): void {
     this.tx(() => {
+      if (state.outcome) this.recordResult(state, !!opts.debug);
       this.s(
         `INSERT INTO matches (match_id, room_code, ruleset, created_at, ended_at, winner, reason, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(match_id) DO UPDATE SET ended_at = excluded.ended_at, winner = excluded.winner, reason = excluded.reason, state = excluded.state`,
@@ -142,9 +159,33 @@ export class Store {
     return { state, log };
   }
 
+  private recordResult(state: MatchState, debug: boolean): void {
+    const o = state.outcome!;
+    const humans = state.players.filter((p) => !p.isBot);
+    this.s(
+      'INSERT OR IGNORE INTO match_results (match_id, ruleset, ended_at, seats, humans, human_veil, rescue_night, rounds, winner, reason, debug) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(state.matchId, state.rulesetVersion, o.at, state.players.length, humans.length, humans.filter((p) => state.roles[p.id] === 'veil').length, state.config.rescueNight, o.round, o.winner, o.reason, debug ? 1 : 0);
+  }
+
+  /** Fill match_results from finished matches stored before the table existed (debug flag unknown: 0). */
+  backfillResults(): number {
+    const rows = this.s('SELECT state FROM matches WHERE ended_at IS NOT NULL AND match_id NOT IN (SELECT match_id FROM match_results)').all() as { state: string }[];
+    this.tx(() => {
+      for (const r of rows) {
+        const st = JSON.parse(r.state) as MatchState;
+        if (st.outcome) this.recordResult(st, false);
+      }
+    });
+    return rows.length;
+  }
+
+  results(): { ruleset: string; seats: number; humans: number; human_veil: number; rescue_night: number; rounds: number; winner: string; reason: string; ended_at: number }[] {
+    return this.s('SELECT ruleset, seats, humans, human_veil, rescue_night, rounds, winner, reason, ended_at FROM match_results WHERE debug = 0 ORDER BY ended_at').all() as never;
+  }
+
   matchStats(): { total: number; guests: number; veil: number } {
     const r = this.s(
-      `SELECT COUNT(*) AS total, SUM(CASE WHEN winner = 'guests' THEN 1 ELSE 0 END) AS guests, SUM(CASE WHEN winner = 'veil' THEN 1 ELSE 0 END) AS veil FROM matches WHERE ended_at IS NOT NULL`,
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN winner = 'guests' THEN 1 ELSE 0 END) AS guests, SUM(CASE WHEN winner = 'veil' THEN 1 ELSE 0 END) AS veil FROM match_results WHERE debug = 0`,
     ).get() as { total: number; guests: number | null; veil: number | null };
     return { total: r.total, guests: r.guests ?? 0, veil: r.veil ?? 0 };
   }

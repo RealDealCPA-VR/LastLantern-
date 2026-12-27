@@ -124,6 +124,17 @@ docker run --rm -v infra_lantern-data:/data -v "$PWD":/out alpine \
 
 To restore: stop the server, replace the file (and delete any `-wal`/`-shm` files next to it), then start it again.
 
+## Playtesting and balance
+
+The shipped ruleset was tuned on 10,000 simulated bot games (`pnpm simulate`). Real players bluff and vote differently, so treat human games as the final word.
+
+1. **Play.** Every finished, non-debug match writes one row to `match_results`: ruleset, seats, number of humans and of human Veil agents, rescue night, rounds, winner and reason. It holds no names, ids or chat and is not removed by `CHAT_RETENTION_DAYS`. Matches finished before this table existed are backfilled on startup while their logs are still retained.
+2. **Report.** `pnpm balance` (or `DB_PATH=/path/to/copy.sqlite pnpm balance`, for a backup taken as above; `--json` for tooling). Tables are grouped as *human majority* (at least half the seats are people), *mixed* and *bots only*. A cell is judged against the 35–65% guest band only once it has `MIN_GAMES` (default 20) games.
+3. **Tune.** Guests win by unmasking the Veil **or by surviving to the rescue night**:
+   - Guests winning too often → a **later** rescue night (lobby setting, no restart), or one more Veil agent for that size in `packages/content/src/roles.ts`.
+   - The Veil winning too often → an **earlier** rescue night, or one fewer Veil agent.
+   - A change to `roles.ts` is a new ruleset: bump `RULESET_VERSION` so the report keeps old and new results apart, add a line to the changelog in `docs/rules.md`, and re-run `pnpm simulate`.
+
 ## Troubleshooting
 
 | Symptom | Fix |

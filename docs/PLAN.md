@@ -148,6 +148,11 @@ Entries are appended per milestone: what changed, evidence, defects, blockers.
 - **Gallery panel:** replaces "You" with what the watcher can and cannot see, the role distribution and how many roles are known. Players see "N watching" in the top bar.
 - **Tests:** a full match watched end to end with leak checks on every frame, delay timing, access rules, and a browser test at 1440 and 360 px with an accessibility audit.
 
+### Playtest instrumentation
+- `match_results`: one anonymous row per finished match, kept past chat retention and backfilled on startup.
+- `pnpm balance`: guest win rate by ruleset and table size, split into human-majority, mixed and bot-only tables, judged against the 35–65% band, with tuning advice.
+- README: the rescue-night setting now says which side each direction favours (earlier → guests, later → Veil).
+
 ### Known limitations
-- Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests).
+- Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests). The server now records every real game, so `pnpm balance` measures this after a few game nights.
 - One server process: rooms are not shared across instances, so scale vertically.

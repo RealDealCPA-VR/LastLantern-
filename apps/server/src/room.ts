@@ -414,7 +414,7 @@ export class Room {
       rt.idToSeq.set(eventId(rt.state.seed, e.seq), e.seq);
     }
     try {
-      this.deps.store.commitMatch(this.code, rt.state, events);
+      this.deps.store.commitMatch(this.code, rt.state, events, { debug: this.debugSeed !== null || rt.debugTimeScale !== 1 });
     } catch (err) {
       this.deps.log('error', 'failed to persist match', { room: this.code, err: String(err) });
     }

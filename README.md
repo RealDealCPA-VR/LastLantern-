@@ -112,7 +112,7 @@ Full rules: [docs/rules.md](docs/rules.md) · in-game: **How to play** and **Gui
 |---|---|
 | Seats | 6–14 (distribution table shown live) |
 | Pace | Fast · Standard · Relaxed · **Custom** (every phase timer, within safe bounds) |
-| Rescue night | 3–12 (shorter means a tighter game) |
+| Rescue night | 3–12. Earlier favours the guests (less time for the Veil); later favours the Veil |
 | Bots | Fill empty seats, add or remove individually, difficulty Easy / Normal / Hard |
 | Privacy | Link-only rooms (the code alone isn't enough) |
 | Open tables | List the room for anyone on the server, when the operator enables `PUBLIC_ROOMS` |
@@ -170,10 +170,13 @@ Deep dive: [docs/architecture.md](docs/architecture.md)
 
 ```bash
 pnpm typecheck      # strict TS across every package
-pnpm test           # 111 unit + integration tests (rules, leaks, bots, LLM, real sockets, 30-match soak)
+pnpm test           # 117 unit + integration tests (rules, leaks, bots, LLM, spectating, real sockets, 30-match soak)
 pnpm test:e2e       # Playwright: WCAG audits, keyboard-only play, 200% zoom, multiplayer, full matches on desktop + phone
 pnpm simulate       # 10,000 seeded bot games → docs/simulation-report.md
+pnpm balance        # win rates from real games on your server, split by bots / mixed / human-majority tables
 ```
+
+**Playtesting.** Bots set the starting balance; people settle it. Every finished match adds one anonymous row (table size, how many humans, who won and how; no names or chat) that outlives chat retention. After a few game nights, `pnpm balance` shows each table size against the 35–65% target and says which way to turn the rescue night if one drifts. See [docs/runbook.md](docs/runbook.md#playtesting-and-balance).
 
 > No browser for E2E? `pnpm exec playwright install chromium`, or use one you already have with `E2E_CHANNEL=msedge pnpm test:e2e`. To test a running deployment (for example the Docker container), set `E2E_BASE_URL=http://host:port`.
 
