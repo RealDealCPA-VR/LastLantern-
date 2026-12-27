@@ -1,0 +1,370 @@
+/* Painted environments, weather and ambient animation. */
+
+.scene {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  overflow: hidden;
+  background: #070b0e;
+  isolation: isolate;
+}
+.scene-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.scene-backdrop.dim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(5, 8, 10, 0.25), rgba(5, 8, 10, 0.7));
+  z-index: 5;
+}
+.scene-svg {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  display: block;
+}
+.scene .layer {
+  transform: translate(calc(var(--px) * var(--d) * -28px), calc(var(--py) * var(--d) * -14px));
+  transition: transform 0.05s linear;
+  will-change: transform;
+}
+.scene.still .layer {
+  transform: none;
+}
+.scene .weather {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.scene .lightning {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 60% 10%, #e8f2ff, #a9c2dd 60%, #7d93ad);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.scene-grade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: background 1.6s ease;
+}
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* Colour grades: one painting, many moods. */
+.grade-dusk .scene-grade {
+  background: linear-gradient(180deg, rgba(255, 140, 80, 0.08), rgba(40, 20, 60, 0.18));
+  mix-blend-mode: soft-light;
+}
+.grade-evening .scene-grade {
+  background: linear-gradient(180deg, rgba(255, 170, 90, 0.06), rgba(20, 10, 0, 0.2));
+}
+.grade-day .scene-grade {
+  background: linear-gradient(180deg, rgba(180, 210, 220, 0.08), rgba(10, 20, 25, 0.12));
+}
+.grade-night .scene-grade {
+  background: linear-gradient(180deg, rgba(20, 40, 90, 0.22), rgba(0, 5, 20, 0.35));
+}
+.grade-dawn .scene-grade {
+  background: linear-gradient(180deg, rgba(255, 190, 150, 0.16), rgba(60, 60, 90, 0.12));
+  mix-blend-mode: soft-light;
+}
+.grade-rescue .scene-grade {
+  background: linear-gradient(180deg, rgba(255, 220, 170, 0.12), rgba(40, 70, 90, 0.08));
+}
+.grade-ominous .scene-grade {
+  background: linear-gradient(180deg, rgba(120, 10, 30, 0.25), rgba(10, 0, 5, 0.45));
+}
+
+/* Ambient keyframes used inside the SVG paintings. */
+.twinkle {
+  animation: twinkle 4.5s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.drift-slow {
+  animation: drift 38s ease-in-out infinite alternate;
+}
+.drift-slow-rev {
+  animation: drift 46s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(40px);
+  }
+}
+.flicker {
+  animation: flicker 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  45% {
+    opacity: 0.72;
+    transform: scale(0.97);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+.flicker-soft {
+  animation: flicker-soft 5s ease-in-out infinite;
+}
+@keyframes flicker-soft {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.7;
+  }
+}
+.shimmer {
+  animation: shimmer 2.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.rain-lines {
+  animation: rain-slide 0.7s linear infinite;
+}
+@keyframes rain-slide {
+  from {
+    transform: translate(0, -40px);
+  }
+  to {
+    transform: translate(-18px, 40px);
+  }
+}
+.lightning-window {
+  animation: window-flash 13s linear infinite;
+}
+@keyframes window-flash {
+  0%,
+  91%,
+  100% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 0.3;
+  }
+  93% {
+    opacity: 0.05;
+  }
+  94% {
+    opacity: 0.22;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+.fire .flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.flame.f1 {
+  animation: flame 1.3s ease-in-out infinite;
+}
+.flame.f2 {
+  animation: flame 1.7s ease-in-out infinite reverse;
+}
+.flame.f3 {
+  animation: flame 0.9s ease-in-out infinite;
+}
+@keyframes flame {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  25% {
+    transform: scale(0.94, 1.08) skewX(-3deg);
+  }
+  50% {
+    transform: scale(1.05, 0.93) skewX(2deg);
+  }
+  75% {
+    transform: scale(0.97, 1.05) skewX(-1deg);
+  }
+}
+.flame-tiny {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flame 1.1s ease-in-out infinite;
+}
+.smoke {
+  animation: smoke 4s ease-out infinite;
+}
+@keyframes smoke {
+  from {
+    opacity: 0.5;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.hearth-glow {
+  animation: hearth 4s ease-in-out infinite;
+}
+@keyframes hearth {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  40% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.75;
+  }
+}
+.blink {
+  animation: blink 2.4s steps(1) infinite;
+}
+@keyframes blink {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.15;
+  }
+}
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: skewX(-0.6deg);
+  }
+  to {
+    transform: skewX(0.6deg);
+  }
+}
+.beacon-a {
+  animation: beacon 1.1s ease-in-out infinite;
+}
+.beacon-b {
+  animation: beacon 1.1s ease-in-out infinite 0.55s;
+}
+@keyframes beacon {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.scene.still * {
+  animation-play-state: paused !important;
+}
+
+/* ------------------------------------------------------------ title mark */
+
+.title-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.title-lantern {
+  width: 72px;
+  height: 90px;
+  overflow: visible;
+  filter: drop-shadow(0 0 22px rgba(242, 165, 65, 0.45));
+}
+.title-glow {
+  animation: flicker-soft 3.5s ease-in-out infinite;
+}
+.title-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flame 1.4s ease-in-out infinite;
+}
+.title-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.title-main {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 4.8rem);
+  font-weight: 700;
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #fff3d6 10%, #f2c072 55%, #c97a2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px rgba(242, 165, 65, 0.25);
+}
+.title-sub {
+  margin-top: 0.4em;
+  font-size: clamp(0.8rem, 1.6vw, 1rem);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.title-mark.compact {
+  gap: 8px;
+}
+.title-mark.compact .title-lantern {
+  width: 26px;
+  height: 34px;
+  filter: drop-shadow(0 0 10px rgba(242, 165, 65, 0.45));
+}
+.title-mark.compact .title-main {
+  font-size: 1.3rem;
+}

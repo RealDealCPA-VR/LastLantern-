@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+data
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+.git
+.claude
+coverage
+test-results
+playwright-report
+docs/simulation-report.md

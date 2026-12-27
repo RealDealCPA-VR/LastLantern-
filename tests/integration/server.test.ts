@@ -317,9 +317,9 @@ describe('server: solo, reconnect and recovery', () => {
 
   it('serves health, info and metrics without secrets', async () => {
     const { url } = await server();
-    const health = await (await fetch(`${url}/api/health`)).json();
+    const health = (await (await fetch(`${url}/api/health`)).json()) as { ok: boolean };
     expect(health.ok).toBe(true);
-    const info = await (await fetch(`${url}/api/info`)).json();
+    const info = (await (await fetch(`${url}/api/info`)).json()) as { rulesetVersion: string };
     expect(info.rulesetVersion).toBe('blackpine-1.0.0');
     const res = await fetch(`${url}/api/metrics`);
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");

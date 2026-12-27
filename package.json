@@ -2,7 +2,7 @@
   "name": "last-lantern",
   "version": "1.0.0",
   "private": true,
-  "description": "Last Lantern: Blackpine Retreat \u00e2\u20ac\u201d a storm-bound social-deduction game for the browser.",
+  "description": "Last Lantern: Blackpine Retreat — a storm-bound social-deduction game for the browser.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.12.4",

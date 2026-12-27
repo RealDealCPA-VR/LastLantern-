@@ -33,7 +33,8 @@ export interface LlmStats {
   filtered: number;
 }
 
-const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|host\.docker\.internal|[a-z0-9-]+\.local|[a-z0-9-]+\.localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
+// Single-label names (e.g. a compose service called "ollama") only resolve on a local or container network.
+const LOCAL_HOST = /^(localhost|[a-z0-9-]+|127\.\d+\.\d+\.\d+|\[?::1\]?|host\.docker\.internal|[a-z0-9-]+\.local|[a-z0-9-]+\.localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
 
 const BLOCK = [
   /\b(kill|hurt)\s+your\s*self\b/i,

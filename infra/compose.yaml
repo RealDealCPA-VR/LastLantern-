@@ -1,0 +1,48 @@
+# docker compose -f infra/compose.yaml up --build
+# Then open http://localhost:8787. Settings come from ../.env (copy ../.env.example).
+name: last-lantern
+
+services:
+  lantern:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: last-lantern:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+      DB_PATH: /data/last-lantern.sqlite
+    volumes:
+      - lantern-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+      start_period: 10s
+
+  # Optional: a local model for AI-voiced bots. Start with `--profile llm`, then set
+  # LLM_ENABLED=true and LLM_BASE_URL=http://ollama:11434/v1 in ../.env.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  lantern-data:
+  ollama-models:

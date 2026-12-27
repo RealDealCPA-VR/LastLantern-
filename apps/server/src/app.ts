@@ -117,17 +117,28 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
   if (hasStatic) {
     await app.register(fastifyStatic, {
       root: config.staticDir,
-      wildcard: false,
+      wildcard: true,
       setHeaders: (res, path) => {
         if (/\/assets\//.test(path.replace(/\\/g, '/'))) res.header('cache-control', 'public, max-age=31536000, immutable');
         else res.header('cache-control', 'no-cache');
       },
     });
   }
-  const indexHtml = hasStatic ? readFileSync(indexPath, 'utf8') : null;
+  // index.html is re-read per request so a rebuilt client is picked up without a restart.
+  const readIndex = (): string | null => {
+    try {
+      return readFileSync(indexPath, 'utf8');
+    } catch {
+      return null;
+    }
+  };
   app.setNotFoundHandler((req, reply) => {
-    if (req.method === 'GET' && indexHtml && !req.url.startsWith('/api/') && !req.url.startsWith('/socket.io')) {
-      return reply.type('text/html').header('cache-control', 'no-cache').send(indexHtml);
+    const path = req.url.split('?')[0] ?? '';
+    // Never answer a missing script/style/font with HTML — that only hides the real error.
+    const looksLikeFile = path.startsWith('/assets/') || /\.[a-z0-9]{1,8}$/i.test(path);
+    const html = req.method === 'GET' && hasStatic && !looksLikeFile && !path.startsWith('/api/') && !path.startsWith('/socket.io') ? readIndex() : null;
+    if (html) {
+      return reply.type('text/html').header('cache-control', 'no-cache').send(html);
     }
     return reply.code(404).send({ ok: false, error: 'Not found' });
   });
