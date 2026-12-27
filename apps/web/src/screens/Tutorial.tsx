@@ -79,7 +79,7 @@ export function Tutorial() {
           <section className="tut-card">
             <h1>Your role is secret</h1>
             <p>Every match deals hidden roles. Tonight you are the Warden — a guest with one barred door to offer each night.</p>
-            <button className={`mini-role ${flipped ? 'flipped' : ''}`} onClick={() => (setFlipped(true), audio.cue('reveal'))} aria-label="Flip your role card">
+            <button className={`mini-role ${flipped ? 'flipped' : ''}`} onClick={() => (setFlipped(true), audio.cue('reveal'))} aria-label={flipped ? undefined : 'Tap to reveal your role card'}>
               {flipped ? (
                 <>
                   <RoleEmblem role="warden" size={88} />

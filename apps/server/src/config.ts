@@ -39,6 +39,8 @@ export interface ServerConfig {
   reconnectGraceSeconds: number;
   chatBurst: number;
   chatPerTenSeconds: number;
+  /** Rooms one IP address may create per minute (solo matches count). */
+  roomCreatesPerMinute: number;
   chatRetentionDays: number;
   defaultDifficulty: 'easy' | 'normal' | 'hard';
   botMessageGapMs: number;
@@ -95,6 +97,7 @@ export function loadConfig(): ServerConfig {
     reconnectGraceSeconds: num('RECONNECT_GRACE_SECONDS', 60, 5, 3600),
     chatBurst: num('CHAT_BURST', 4, 1, 50),
     chatPerTenSeconds: num('CHAT_PER_10S', 6, 1, 100),
+    roomCreatesPerMinute: num('ROOM_CREATES_PER_MINUTE', 6, 1, 1000),
     chatRetentionDays: num('CHAT_RETENTION_DAYS', 7, 0, 3650),
     defaultDifficulty: (['easy', 'normal', 'hard'] as const).find((d) => d === str('BOT_DIFFICULTY', 'normal')) ?? 'normal',
     botMessageGapMs: num('BOT_MESSAGE_GAP_MS', 1100, 0, 10_000),

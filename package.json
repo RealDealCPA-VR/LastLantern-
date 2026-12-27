@@ -20,6 +20,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @lastlantern/web typecheck"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@lastlantern/bots": "workspace:*",
     "@lastlantern/content": "workspace:*",
     "@lastlantern/protocol": "workspace:*",

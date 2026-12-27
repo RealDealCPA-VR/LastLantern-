@@ -64,7 +64,7 @@ export function ChatPanel() {
     setSeen((s) => ({ ...s, [channel]: counts[channel] }));
   }, [channel, counts]);
 
-  const list = useRef<HTMLOListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   useLayoutEffect(() => {
     const el = list.current;
@@ -99,7 +99,7 @@ export function ChatPanel() {
           );
         })}
       </div>
-      <ol
+      <div
         ref={list}
         className="chat-list"
         role="log"
@@ -110,6 +110,7 @@ export function ChatPanel() {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
       >
+        <ol className="chat-items">
         {lines.length === 0 && <li className="chat-empty">{channel === 'veil' ? 'Your faction channel. Only the Veil can read this.' : channel === 'afterlife' ? 'The removed speak freely here. The living cannot hear you.' : 'The fire crackles. No one has spoken yet.'}</li>}
         {lines.map((l) => {
           if (l.kind === 'sys')
@@ -168,7 +169,8 @@ export function ChatPanel() {
             </li>
           );
         })}
-      </ol>
+        </ol>
+      </div>
       <Composer channel={channel} canSend={canSend} closedReason={closedReason} quote={quote} clearQuote={() => setQuote(null)} quoteName={quote ? (players.get(quote.data.from)?.name ?? '') : ''} />
       {muted.length > 0 && (
         <div className="muted-bar">

@@ -33,4 +33,4 @@ No names, characters, art, music or levels come from any existing game. The them
 - Original work, written for this project; licence recorded above if it is not.
 - Works with reduced motion (no meaning carried by animation alone).
 - Meaning never carried by colour alone (shape, label or text as well).
-- Text still fits at 200% text size and 360 px width.
+- Text still fits at the Larger (130%) text size, at 200% browser zoom, and at 360 px width.

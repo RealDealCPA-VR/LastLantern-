@@ -9,7 +9,8 @@
 Play solo against labelled bots with real personalities in under ten seconds, or send friends a link. Every pixel and every sound is generated in code.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/tests-104%20unit%20·%205%20e2e-2ea043)](docs/test-matrix.md)
+[![Tests](https://img.shields.io/badge/tests-107%20unit%20%2B%20integration%20·%2011%20e2e-2ea043)](docs/test-matrix.md)
+[![WCAG](https://img.shields.io/badge/axe-WCAG%202.1%20AA%20·%200%20violations-7cc79a)](docs/test-matrix.md)
 [![Simulated](https://img.shields.io/badge/simulated-10%2C000%20games%20·%200%20violations-f2a541)](docs/simulation-report.md)
 [![Node](https://img.shields.io/badge/node-22%2B-339933?logo=node.js&logoColor=white)](#)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ed?logo=docker&logoColor=white)](docs/runbook.md)
@@ -55,6 +56,7 @@ Play solo against labelled bots with real personalities in under ten seconds, or
 <img src="docs/media/match-night-390.png" alt="Mobile: council circle and chat on a phone" width="24%">
 <img src="docs/media/match-you-390.png" alt="Mobile: your role panel" width="24%">
 <img src="docs/media/home-390.png" alt="Mobile: title screen" width="24%">
+<img src="docs/media/results-360.png" alt="Mobile: results screen with every role revealed" width="24%">
 </p>
 
 ## 🚀 Quick start
@@ -111,11 +113,11 @@ Full rules: [docs/rules.md](docs/rules.md) · in-game: **How to play** and **Gui
 | Rescue night | 3–12 (shorter means a tighter game) |
 | Bots | Fill empty seats, add or remove individually, difficulty Easy / Normal / Hard |
 | Privacy | Link-only rooms (the code alone isn't enough) |
-| AI voices | Per-room toggle when the server has a model configured |
+| AI voices | Per-room toggle, also in the solo setup, when the server has a model configured |
 
 ### For each player (stored on their device)
 
-Sound (master / ambience / effects), reduced motion, high contrast, text size up to 200%, low-power mode (lighter weather), chat timestamps. Shortcuts: **N** notebook · **M** mute · **R** ready · **Esc** close.
+Sound (master / ambience / effects), reduced motion, high contrast, text size up to 130% (and the layout holds at 200% browser zoom), low-power mode (lighter weather), chat timestamps. Shortcuts: **N** notebook · **M** mute · **R** ready · **Esc** close.
 
 ### On the server (`.env`, every value optional)
 
@@ -161,8 +163,8 @@ Deep dive: [docs/architecture.md](docs/architecture.md)
 
 ```bash
 pnpm typecheck      # strict TS across every package
-pnpm test           # 104 unit + integration tests (rules, leaks, bots, LLM, real sockets)
-pnpm test:e2e       # Playwright: solo, two-browser multiplayer, tutorial, a full match, 360px
+pnpm test           # 107 unit + integration tests (rules, leaks, bots, LLM, real sockets, 30-match soak)
+pnpm test:e2e       # Playwright: WCAG audits, keyboard-only play, 200% zoom, multiplayer, full matches on desktop + phone
 pnpm simulate       # 10,000 seeded bot games → docs/simulation-report.md
 ```
 
@@ -173,7 +175,8 @@ Highlights:
 - **Simulation:** 10,000 games, **0 rule violations**, 0 hangs, and an overall split of 49.4% guests / 50.6% Veil, and every table size from 6 to 14 inside the PRD's 35–65% balance band.
 - **Leak tests:** every message every seat receives is serialised and scanned for roles, targets and seeds.
 - **Adversarial clients:** forged commands, replays, acting out of turn and cross-room access are all rejected.
-- **LLM adapter:** timeouts, malformed output, prompt injection and unsafe text all fall back cleanly.
+- **LLM adapter:** timeouts, malformed output, prompt injection and unsafe text all fall back cleanly, both in unit tests and in a real match against a local fake model.
+- **Load:** 60 matches at once (about 600 bots) with 20 mid-match reconnects. All finished exactly once, with command latency at the 95th percentile of 1.2 ms (`SOAK_ROOMS=60 pnpm test`).
 
 See [docs/test-matrix.md](docs/test-matrix.md) and [docs/simulation-report.md](docs/simulation-report.md).
 
@@ -181,7 +184,8 @@ See [docs/test-matrix.md](docs/test-matrix.md) and [docs/simulation-report.md](d
 
 - Fully keyboard playable, with a skip link and visible focus.
 - Screen-reader announcements for phases, dawn results and The Count.
-- Reduced-motion and high-contrast modes, and text up to 200%.
+- Reduced-motion and high-contrast modes, text up to 130%, and tested at 200% browser zoom.
+- Every screen (home, dialogs, rules, tutorial, lobby, role card, day, night, notebook, results on desktop and phone) passes an automated axe WCAG 2.1 AA audit with zero violations.
 - Responsive from 360 px phones to ultrawide.
 - Meaning is never carried by colour or sound alone.
 

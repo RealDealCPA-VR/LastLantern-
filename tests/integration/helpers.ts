@@ -18,6 +18,7 @@ export function testConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     reconnectGraceSeconds: 60,
     chatBurst: 20,
     chatPerTenSeconds: 50,
+    roomCreatesPerMinute: 6,
     chatRetentionDays: 7,
     defaultDifficulty: 'normal',
     botMessageGapMs: 50,

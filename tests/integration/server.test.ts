@@ -329,3 +329,56 @@ describe('server: solo, reconnect and recovery', () => {
     expect(text).not.toMatch(/token|secret|seed/i);
   });
 });
+
+describe('server: AI-voiced bots end to end', () => {
+  it('a solo match with AI voices uses the model, filters unsafe lines, and never stalls', async () => {
+    const { createServer } = await import('node:http');
+    let calls = 0;
+    let sawUntrustedWrapper = 0;
+    const model = createServer((req, res) => {
+      let body = '';
+      req.on('data', (d) => (body += d));
+      req.on('end', () => {
+        calls++;
+        const parsed = JSON.parse(body) as { messages: { role: string; content: string }[] };
+        if (parsed.messages.some((m) => m.content.includes('<transcript>'))) sawUntrustedWrapper++;
+        // Every third reply tries to post a link: the gateway must drop it and use the bot's own line.
+        const message = calls % 3 === 0 ? 'Read the rules at https://example.com first' : `Lantern line ${calls}: I keep watching the stairs.`;
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ message }) } }] }));
+      });
+    });
+    await new Promise<void>((r) => model.listen(0, '127.0.0.1', () => r()));
+    const port = (model.address() as { port: number }).port;
+    try {
+      const { url, handle } = await server({
+        llm: { enabled: true, baseUrl: `http://127.0.0.1:${port}/v1`, model: 'fake', apiKey: '', headers: {}, timeoutMs: 2000, maxConcurrency: 2, maxTokens: 64, allowRemote: false },
+      });
+      const c = await client(url);
+      const r = await c.emit('room.create', { ...PROFILE('Listener'), solo: { seats: 6, speed: 'fast', difficulty: 'normal', llmBots: true }, debug: { timeScale: 0.15 } });
+      expect(r.ok, r.error).toBe(true);
+      expect(c.room?.settings.llmBots).toBe(true);
+      const stop = autopilot(c);
+      await waitFor(() => !!c.state?.outcome, 90_000, 'AI-voiced solo end');
+      stop();
+      const said = c.events.filter((e) => e.type === 'chat.message').map((e) => (e.data as { text: string }).text);
+      expect(calls).toBeGreaterThan(0);
+      expect(sawUntrustedWrapper).toBe(calls);
+      expect(said.some((t) => t.startsWith('Lantern line'))).toBe(true);
+      expect(said.some((t) => /https?:\/\//.test(t))).toBe(false);
+      const stats = (handle.llm as unknown as { stats: { ok: number; filtered: number } }).stats;
+      expect(stats.ok).toBeGreaterThan(0);
+      if (calls >= 3) expect(stats.filtered).toBeGreaterThan(0);
+    } finally {
+      await new Promise((r) => model.close(r));
+    }
+  }, 120_000);
+
+  it('a solo request for AI voices is ignored when the server has no model', async () => {
+    const { url } = await server();
+    const c = await client(url);
+    const r = await c.emit('room.create', { ...PROFILE('NoModel'), solo: { seats: 6, speed: 'fast', difficulty: 'easy', llmBots: true } });
+    expect(r.ok, r.error).toBe(true);
+    expect(c.room?.settings.llmBots).toBe(false);
+  });
+});

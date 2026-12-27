@@ -183,7 +183,7 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
   const generalLimiter = new RateLimiter(30, 15 / 1000);
   const chatLimiter = new RateLimiter(config.chatBurst, config.chatPerTenSeconds / 10_000);
   const joinLimiter = new RateLimiter(12, 12 / 60_000);
-  const createLimiter = new RateLimiter(6, 6 / 60_000);
+  const createLimiter = new RateLimiter(config.roomCreatesPerMinute, config.roomCreatesPerMinute / 60_000);
   const idempotency = new Map<string, Lru<Ack>>();
 
   io.use((socket: GameSocket, next) => {
@@ -279,6 +279,7 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
         room.settings.speed = p.value.solo.speed;
         room.settings.difficulty = p.value.solo.difficulty;
         room.settings.fillWithBots = true;
+        room.settings.llmBots = !!p.value.solo.llmBots && !!llm?.available;
       }
       attach(socket, room, m.id);
       if (room.solo) {

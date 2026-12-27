@@ -25,6 +25,8 @@ export const RoomCreateSchema = ProfileSchema.extend({
       seats: z.number().int().min(MIN_SEATS).max(MAX_SEATS),
       speed: z.enum(['standard', 'fast', 'relaxed']),
       difficulty: z.enum(['easy', 'normal', 'hard']),
+      /** Ignored unless the server has a language model configured. */
+      llmBots: z.boolean().optional(),
     })
     .strict()
     .optional(),

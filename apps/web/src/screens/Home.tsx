@@ -6,7 +6,7 @@ import { act } from '../net/client';
 import { Scene } from '../art/Scene';
 import { Icon, TitleMark } from '../art/Emblems';
 import { Portrait } from '../art/Portrait';
-import { Button, Modal, Segmented } from '../ui/primitives';
+import { Button, Modal, Segmented, Toggle } from '../ui/primitives';
 import { audio } from '../audio/engine';
 
 type Speed = 'standard' | 'fast' | 'relaxed';
@@ -173,12 +173,14 @@ function SoloModal({ onClose }: { onClose: () => void }) {
   const [seats, setSeats] = useState(8);
   const [speed, setSpeed] = useState<Speed>('standard');
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const llmAvailable = useStore((s) => !!s.info?.llmAvailable);
+  const [llmBots, setLlmBots] = useState(true);
   const [busy, setBusy] = useState(false);
   const d = DISTRIBUTIONS[seats]!;
   const start = async () => {
     if (!profile.valid) return toast('Choose a name first.', 'error');
     setBusy(true);
-    const ack = await act('room.create', { name: profile.name, avatar: profile.avatar, solo: { seats, speed, difficulty } });
+    const ack = await act('room.create', { name: profile.name, avatar: profile.avatar, solo: { seats, speed, difficulty, ...(llmAvailable ? { llmBots } : {}) } });
     setBusy(false);
     if (ack.ok) audio.cue('reveal');
   };
@@ -214,6 +216,9 @@ function SoloModal({ onClose }: { onClose: () => void }) {
         ]}
         hint="Sharper bots track votes, coordinate better, and bluff with more conviction."
       />
+      {llmAvailable && (
+        <Toggle label="AI-voiced bots" hint="Bots phrase their chat with this server's language model. Their decisions stay the same." checked={llmBots} onChange={setLlmBots} />
+      )}
       <div className="modal-actions">
         <Button variant="primary" size="lg" onClick={start} disabled={busy || !profile.valid}>
           <Icon name="candle" /> {busy ? 'Lighting the lanterns…' : 'Begin the night'}

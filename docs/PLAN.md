@@ -119,6 +119,19 @@ Entries are appended per milestone: what changed, evidence, defects, blockers.
 - **Docker verified:** `docker compose build` succeeds (374 MB image). A hardened container (non-root `node`, read-only root, `cap_drop ALL`, `no-new-privileges`) reports healthy, serves `/`, SPA routes and 404s for missing assets, passes **all 5 browser tests including a full match** via `E2E_BASE_URL`, and restores its rooms from the `/data` volume after `docker restart`.
 - **Balance fixed:** 14 seats compared three options (900 games each): current 70.9% guests, 4 Veil 35.9%, no Drifter 61.3%. Shipped no Drifter at 14 as ruleset 1.1.0. Full 10k run: 14 seats 58.9%, overall 49.4% / 50.6%, **no balance flags**, 0 violations.
 
+### Quality pass: accessibility, keyboard, phone, AI voices, load
+- **Accessibility:** axe WCAG 2.1 A/AA audit on every screen, desktop and phone, with **0 violations** after fixes.
+  - The chat list's `role="log"` was hiding its list semantics; it is now a log container wrapping a real list.
+  - The tutorial's role-card button had an accessible name that didn't match its visible text.
+- **Keyboard and settings:** keyboard-only play from the name field to a ballot vote; reload mid-match resumes without replaying the role card; Settings (reduced motion, high contrast, Larger text) apply and persist; 200% browser zoom keeps every seat on screen.
+- **Full matches:** played unattended at 1440 px and 360 px, with no sideways scroll in any phase, the results screen audited, and rematch started.
+- **AI voices:**
+  - The solo setup now offers the toggle (before, only multiplayer lobbies had it).
+  - End-to-end test against a local fake model: lines reach the player, chat is wrapped as untrusted data, a reply with a URL is filtered, and the match never stalls.
+- **Load:** 60 matches at once with reconnects, all completed exactly once, command p95 1.2 ms.
+- **Config:** `ROOM_CREATES_PER_MINUTE` is now a setting (it was hard-coded at 6/min per IP, which would block a LAN party behind one NAT).
+- **Docs:** corrected the text-size claim (in-game setting goes to 130%; 200% is browser zoom, which is tested).
+
 ### Known limitations
 - Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests).
 - No public room browser yet: rooms are joined by code or invite link (the `PUBLIC_ROOMS` flag is reserved and has no effect).

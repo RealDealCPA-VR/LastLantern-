@@ -136,7 +136,7 @@ test('rules and tutorial are reachable and complete', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/rules-1440.png`, fullPage: true });
   await page.getByRole('button', { name: /guided first night/i }).click();
-  await page.getByRole('button', { name: 'Flip your role card' }).click();
+  await page.getByRole('button', { name: 'Tap to reveal your role card' }).click();
   await page.getByRole('button', { name: /Night falls/ }).click();
   await page.getByRole('button', { name: /Odessa/ }).click();
   await page.getByRole('button', { name: /Wait for dawn/ }).click();
