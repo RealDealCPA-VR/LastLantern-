@@ -167,3 +167,31 @@ test('200% browser zoom (a 1440×900 screen becomes 720×450 CSS px): home, lobb
   }
   await page.screenshot({ path: 'tests/e2e/.output/screens/zoom200-match.png' });
 });
+
+test('open tables: a host lists a room, another player finds it and quick-joins', async ({ browser }) => {
+  const hostCtx = await browser.newContext();
+  const guestCtx = await browser.newContext();
+  const hostPage = await hostCtx.newPage();
+  const guest = await guestCtx.newPage();
+
+  await named(hostPage, 'Marlow');
+  await hostPage.getByRole('button', { name: /Host a room/ }).click();
+  const listed = hostPage.getByRole('switch', { name: 'List on open tables' });
+  await listed.click();
+  await expect(listed).toHaveAttribute('aria-checked', 'true');
+  await expect(hostPage.getByRole('switch', { name: 'Invite link required' })).toHaveAttribute('aria-checked', 'false');
+
+  await named(guest, 'Juniper');
+  await guest.getByRole('button', { name: /Join a room/ }).click();
+  const dlg = guest.getByRole('dialog');
+  await expect(dlg.getByRole('heading', { name: 'Open tables' })).toBeVisible();
+  await expect(dlg.getByText('Marlow’s table')).toBeVisible();
+  await audit(guest, 'join dialog with open tables');
+  await guest.screenshot({ path: 'tests/e2e/.output/screens/open-tables-1440.png' });
+  await dlg.getByRole('button', { name: 'Quick join' }).click();
+  await expect(guest.locator('.room-code')).toBeVisible();
+  await expect(hostPage.locator('.member-name', { hasText: 'Juniper' })).toBeVisible();
+
+  await hostCtx.close();
+  await guestCtx.close();
+});

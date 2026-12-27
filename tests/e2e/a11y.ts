@@ -18,10 +18,10 @@ export async function audit(page: Page, label: string): Promise<void> {
       new Promise((r) => setTimeout(r, 3000)),
     ]),
   );
-  // Live content (bot chat) keeps arriving; freeze entrance animations at their resting state while measuring.
-  const freeze = await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
+  // Live content (bot chat) keeps arriving; freeze animations at their resting state. The freeze stays for the
+  // rest of the page's life: removing it would restart every entrance animation from blank.
+  await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  await freeze.evaluate((el) => (el as Element).remove());
   const problems = result.violations.map((v) => ({
     screen: label,
     rule: v.id,

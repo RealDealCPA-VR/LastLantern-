@@ -9,7 +9,7 @@
 Play solo against labelled bots with real personalities in under ten seconds, or send friends a link. Every pixel and every sound is generated in code.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](#)
-[![Tests](https://img.shields.io/badge/tests-107%20unit%20%2B%20integration%20·%2011%20e2e-2ea043)](docs/test-matrix.md)
+[![Tests](https://img.shields.io/badge/tests-111%20unit%20%2B%20integration%20·%2012%20e2e-2ea043)](docs/test-matrix.md)
 [![WCAG](https://img.shields.io/badge/axe-WCAG%202.1%20AA%20·%200%20violations-7cc79a)](docs/test-matrix.md)
 [![Simulated](https://img.shields.io/badge/simulated-10%2C000%20games%20·%200%20violations-f2a541)](docs/simulation-report.md)
 [![Node](https://img.shields.io/badge/node-22%2B-339933?logo=node.js&logoColor=white)](#)
@@ -33,6 +33,7 @@ Play solo against labelled bots with real personalities in under ten seconds, or
 | 🕯️ **The Truth, night by night** | When it ends, every secret unlocks: who the Veil targeted, who the Warden sheltered, what the Drifter saw. You also get accolades (Sharpest eye, Barred door, Night owl, Silver tongue…) and one-click rematch. |
 | 🎻 **Synthesised soundscape** | Rain, wind, hearth crackle, night drones and bells, all synthesised live with WebAudio. Separate volume buses, and every cue has a visual equivalent. |
 | 🧠 **Optional AI voices** | Point it at a local model (Ollama, LM Studio, vLLM…) and bots *phrase* their lines with it. Decisions stay deterministic, and output is bounded, filtered and falls back instantly. |
+| 🚪 **Open tables** | Optional public lobby: hosts list their room, and players browse live tables or hit **Quick join** to land at the fullest one. It's off by default and switched on per server. |
 | 🔒 **Leak-proof by design** | The server is authoritative, and each seat receives only its own projection of the game, so nothing can be "inspect-elemented". Tests scan every message every seat receives. |
 
 ## 📸 Screens
@@ -113,6 +114,7 @@ Full rules: [docs/rules.md](docs/rules.md) · in-game: **How to play** and **Gui
 | Rescue night | 3–12 (shorter means a tighter game) |
 | Bots | Fill empty seats, add or remove individually, difficulty Easy / Normal / Hard |
 | Privacy | Link-only rooms (the code alone isn't enough) |
+| Open tables | List the room for anyone on the server, when the operator enables `PUBLIC_ROOMS` |
 | AI voices | Per-room toggle, also in the solo setup, when the server has a model configured |
 
 ### For each player (stored on their device)
@@ -129,6 +131,7 @@ RECONNECT_GRACE_SECONDS=60
 BOT_DIFFICULTY=normal
 BOT_MESSAGE_GAP_MS=1100
 CHAT_RETENTION_DAYS=7
+PUBLIC_ROOMS=true          # hosts can list rooms; players browse "Open tables" or quick-join
 
 # Optional AI-voiced bots, any OpenAI-compatible endpoint
 LLM_ENABLED=true
@@ -163,7 +166,7 @@ Deep dive: [docs/architecture.md](docs/architecture.md)
 
 ```bash
 pnpm typecheck      # strict TS across every package
-pnpm test           # 107 unit + integration tests (rules, leaks, bots, LLM, real sockets, 30-match soak)
+pnpm test           # 111 unit + integration tests (rules, leaks, bots, LLM, real sockets, 30-match soak)
 pnpm test:e2e       # Playwright: WCAG audits, keyboard-only play, 200% zoom, multiplayer, full matches on desktop + phone
 pnpm simulate       # 10,000 seeded bot games → docs/simulation-report.md
 ```

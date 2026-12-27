@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useStore, serverNow } from '../store';
 import { send } from '../net/client';
 import { Icon, TitleMark } from '../art/Emblems';
-import { useNow } from '../ui/primitives';
+import { useNow, announce } from '../ui/primitives';
 import { phaseTitle, secondsLeft } from '../lib/match';
 import { audio } from '../audio/engine';
 
@@ -24,6 +24,15 @@ export function LanternClock() {
       if (m.phase.kind === 'ballot' || m.phase.kind === 'night') audio.cue('tick');
     }
   }, [urgent, secs, m.phase.kind]);
+  // Screen readers hear one warning before a secret choice closes (the visual equivalent is the glowing clock).
+  const warned = useRef(-1);
+  useEffect(() => {
+    const hasChoice = m.phase.kind === 'ballot' ? !!m.me?.alive : m.phase.kind === 'night' && !!m.me?.alive && (m.me?.eligibleNight.length ?? 0) > 0;
+    if (hasChoice && secs === 10 && warned.current !== m.phase.id) {
+      warned.current = m.phase.id;
+      announce(`10 seconds left to ${m.phase.kind === 'ballot' ? 'cast your vote' : 'choose tonight'}.`);
+    }
+  }, [secs, m.phase.kind, m.phase.id, m.me]);
   const r = 26;
   const c = 2 * Math.PI * r;
   return (

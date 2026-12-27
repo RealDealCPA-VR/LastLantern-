@@ -102,6 +102,23 @@ export interface RoomSettingsView {
   fillWithBots: boolean;
   llmBots: boolean;
   llmAvailable: boolean;
+  listed: boolean;
+  publicRoomsAvailable: boolean;
+}
+
+/** One entry on the open-tables list. Never includes the invite secret. */
+export interface OpenTableView {
+  code: string;
+  hostName: string;
+  hostAvatar: string;
+  humans: number;
+  bots: number;
+  seats: number;
+  openSeats: number;
+  speed: SpeedPreset;
+  difficulty: Difficulty;
+  llmBots: boolean;
+  createdAt: number;
 }
 
 export interface LobbyMessage {

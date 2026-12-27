@@ -62,6 +62,7 @@ Every setting is an environment variable. All of them are optional and documente
 | `BOT_DIFFICULTY` | `normal` | Default for new rooms (`easy`, `normal`, `hard`) |
 | `BOT_MESSAGE_GAP_MS` | `1100` | Pacing between public bot lines |
 | `CHAT_BURST` / `CHAT_PER_10S` | `4` / `6` | Chat rate limit per player |
+| `PUBLIC_ROOMS` | `false` | Lets hosts list their room on **Open tables** (Home → Join a room), with quick join. Listed rooms are never link-only, solo or in progress; invite secrets are never listed. Hosts keep kick and report tools. |
 | `ROOM_CREATES_PER_MINUTE` | `6` | Rooms (solo games included) one IP may start per minute; raise it for a LAN party behind one shared IP |
 | `CHAT_RETENTION_DAYS` | `7` | Finished match logs older than this are pruned |
 | `LLM_*` | off | Optional AI-voiced bots, see below |

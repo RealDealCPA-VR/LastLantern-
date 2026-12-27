@@ -70,6 +70,8 @@ export interface RoomSettings {
   linkOnly: boolean;
   fillWithBots: boolean;
   llmBots: boolean;
+  /** Shown on the server's open-tables list (only when the operator enables PUBLIC_ROOMS). */
+  listed: boolean;
 }
 
 export interface RoomDeps {
@@ -146,6 +148,7 @@ export class Room {
       linkOnly: false,
       fillWithBots: true,
       llmBots: false,
+      listed: false,
     };
   }
 
@@ -165,6 +168,16 @@ export class Room {
 
   isFull(): boolean {
     return this.members.length >= MAX_SEATS;
+  }
+
+  /** Human seats still free at the planned table size. */
+  openHumanSeats(): number {
+    return this.isFull() ? 0 : Math.max(0, this.settings.seats - this.humans().length);
+  }
+
+  /** On the open-tables list right now? */
+  isDiscoverable(): boolean {
+    return this.settings.listed && !this.settings.linkOnly && !this.solo && this.status === 'lobby' && this.openHumanSeats() > 0 && this.connectedHumans().length > 0;
   }
 
   nameTaken(name: string, exceptId?: string): boolean {
@@ -314,6 +327,10 @@ export class Room {
     if (input.rescueNight !== undefined) s.rescueNight = input.rescueNight;
     if (input.difficulty !== undefined) s.difficulty = input.difficulty;
     if (input.linkOnly !== undefined) s.linkOnly = input.linkOnly;
+    if (input.listed !== undefined) s.listed = input.listed && this.deps.config.publicRooms && !this.solo;
+    // A listed room must be joinable by code; a link-only room is never listed.
+    if (input.listed && s.listed) s.linkOnly = false;
+    else if (input.linkOnly) s.listed = false;
     if (input.fillWithBots !== undefined) s.fillWithBots = input.fillWithBots;
     if (input.llmBots !== undefined) s.llmBots = input.llmBots && !!this.deps.llm?.available;
     this.touch(now);
@@ -680,6 +697,7 @@ export class Room {
         ...this.settings,
         timings: timingsFor(this.settings.speed, this.settings.customTimings),
         llmAvailable: !!this.deps.llm?.available,
+        publicRoomsAvailable: this.deps.config.publicRooms && !this.solo,
       },
       distribution: dist ? { veil: dist.veil, warden: dist.warden, drifter: dist.drifter, guest: dist.guest } : null,
       lobbyChat: this.lobbyChat,
@@ -738,7 +756,7 @@ export class Room {
     r.inviteSecret = snap.inviteSecret;
     r.hostId = snap.hostId;
     r.members = snap.members.map((m) => ({ ...m, connected: m.isBot, disconnectedAt: m.isBot ? null : now, takeoverOffered: false }));
-    r.settings = snap.settings;
+    r.settings = { ...snap.settings, listed: snap.settings.listed ?? false };
     r.status = snap.status;
     r.lobbyChat = snap.lobbyChat;
     r.notices = snap.notices;

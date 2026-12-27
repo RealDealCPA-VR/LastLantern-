@@ -293,6 +293,9 @@ function SettingsPanel({ isHost }: { isHost: boolean }) {
         />
         <Toggle label="Fill empty seats with bots" checked={s.fillWithBots} onChange={(fillWithBots) => conf({ fillWithBots })} />
         <Toggle label="Invite link required" hint="Off lets anyone with the six-letter code join." checked={s.linkOnly} onChange={(linkOnly) => conf({ linkOnly })} />
+        {s.publicRoomsAvailable && (
+          <Toggle label="List on open tables" hint="Anyone on this server can find and join from the home screen. Turns off the invite-link requirement." checked={s.listed} onChange={(listed) => conf({ listed })} />
+        )}
         {s.llmAvailable && <Toggle label="AI-voiced bots" hint="Bots phrase their chat with the server's language model. Their decisions stay deterministic." checked={s.llmBots} onChange={(llmBots) => conf({ llmBots })} />}
       </fieldset>
     </section>

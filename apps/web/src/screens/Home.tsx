@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AVATARS, DISTRIBUTIONS, MAX_SEATS, MIN_SEATS, NAME_MAX_LENGTH } from '@lastlantern/content';
-import type { Difficulty } from '@lastlantern/protocol';
+import type { Difficulty, OpenTableView } from '@lastlantern/protocol';
 import { prefersReducedMotion, useStore } from '../store';
-import { act } from '../net/client';
+import { act, send } from '../net/client';
 import { Scene } from '../art/Scene';
 import { Icon, TitleMark } from '../art/Emblems';
 import { Portrait } from '../art/Portrait';
@@ -23,6 +23,7 @@ export function Home() {
   const invite = useStore((s) => s.pendingInvite);
   const reduced = prefersReducedMotion(prefs);
   const [panel, setPanel] = useState<'none' | 'solo' | 'join'>(invite ? 'join' : 'none');
+  const publicRooms = useStore((s) => !!s.info?.publicRooms);
 
   useEffect(() => {
     if (invite) setPanel('join');
@@ -50,7 +51,12 @@ export function Home() {
         <section className="home-actions" aria-label="Play">
           <ActionCard icon="candle" title="Play solo" body="A full match against labelled bots with their own personalities. No sign-up, no waiting." primary onClick={() => setPanel('solo')} />
           <CreateCard />
-          <ActionCard icon="door" title="Join a room" body="Have a code or an invite link from a friend?" onClick={() => setPanel('join')} />
+          <ActionCard
+            icon="door"
+            title="Join a room"
+            body={publicRooms ? 'Have a code or invite link, or pull up a chair at an open table.' : 'Have a code or an invite link from a friend?'}
+            onClick={() => setPanel('join')}
+          />
         </section>
 
         <nav className="home-links" aria-label="Learn">
@@ -231,6 +237,7 @@ function SoloModal({ onClose }: { onClose: () => void }) {
 
 function JoinModal({ onClose }: { onClose: () => void }) {
   const profile = useProfile();
+  const publicRooms = useStore((s) => !!s.info?.publicRooms);
   const invite = useStore((s) => s.pendingInvite);
   const set = useStore((s) => s.set);
   const [code, setCode] = useState(invite?.code ?? '');
@@ -282,6 +289,71 @@ function JoinModal({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
       </form>
+      {publicRooms && !invite && <OpenTables onError={setError} />}
     </Modal>
+  );
+}
+
+const PACE: Record<string, string> = { fast: 'Fast', standard: 'Standard', relaxed: 'Relaxed', custom: 'Custom pace' };
+const CUNNING: Record<string, string> = { easy: 'Gentle bots', normal: 'Sharp bots', hard: 'Ruthless bots' };
+
+/** Public tables on servers that enable PUBLIC_ROOMS. Refreshes while the dialog is open. */
+function OpenTables({ onError }: { onError: (e: string | null) => void }) {
+  const profile = useProfile();
+  const [tables, setTables] = useState<OpenTableView[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const r = await send<{ tables: OpenTableView[] }>('rooms.list');
+      if (alive && r.ok) setTables(r.data!.tables);
+    };
+    void load();
+    const t = setInterval(() => void load(), 5000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  const go = async (event: 'room.join' | 'rooms.quickJoin', code?: string) => {
+    if (!profile.valid) return onError('Choose a name first.');
+    setBusy(true);
+    onError(null);
+    const r = await send(event, { name: profile.name, avatar: profile.avatar, ...(code ? { code } : {}) });
+    setBusy(false);
+    if (!r.ok) onError(r.error ?? 'Could not join.');
+  };
+  return (
+    <section className="open-tables" aria-labelledby="open-tables-h">
+      <div className="open-tables-head">
+        <h3 id="open-tables-h">Open tables</h3>
+        <Button size="sm" variant="primary" onClick={() => void go('rooms.quickJoin')} disabled={busy || !tables?.length}>
+          <Icon name="play" size={14} /> Quick join
+        </Button>
+      </div>
+      {tables === null ? (
+        <p className="hint">Looking for lit windows…</p>
+      ) : tables.length === 0 ? (
+        <p className="hint">No open tables right now. Host a room and switch on “List on open tables” to start one.</p>
+      ) : (
+        <ul className="open-table-list">
+          {tables.map((t) => (
+            <li key={t.code} className="open-table">
+              <Portrait avatar={t.hostAvatar} size={40} plain />
+              <div className="open-table-info">
+                <strong>{t.hostName}’s table</strong>
+                <span>
+                  {t.humans} {t.humans === 1 ? 'guest' : 'guests'} · {t.seats} seats · {PACE[t.speed] ?? t.speed} · {CUNNING[t.difficulty]}
+                  {t.llmBots ? ' · AI voices' : ''}
+                </span>
+              </div>
+              <Button size="sm" onClick={() => void go('room.join', t.code)} disabled={busy} ariaLabel={`Join ${t.hostName}’s table, ${t.openSeats} open seats`}>
+                Join
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

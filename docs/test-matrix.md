@@ -9,6 +9,7 @@
 | Server integration | `pnpm test` | `tests/integration/server.test.ts` | Real server on a random port with real socket clients: a full private match to the end, forged and replayed commands, acting out of turn, cross-room access, rate limits, leak scan of every received message, solo matches, reconnect with token rotation, crash recovery from SQLite. |
 | Browser E2E | `pnpm test:e2e` | `tests/e2e/game.spec.ts` | Home is keyboard-reachable and has no overflow at 360 px; solo match (role card, council circle, chat, notebook shortcut, night); two-browser lobby → ready gate → match start with live chat; rules page and the complete tutorial. `showcase.spec.ts` plays a whole solo match unattended. Saves screenshots to `tests/e2e/.output/screens`. Set `E2E_BASE_URL` to run against a deployment. |
 | AI voices end to end | `pnpm test` | `tests/integration/server.test.ts` | A real solo match against a local fake OpenAI-compatible server: model lines reach the player, every prompt wraps chat in `<transcript>`, a reply with a URL is filtered and replaced, the match finishes; servers without a model ignore the request. |
+| Public rooms | `pnpm test` + `pnpm test:e2e` | `tests/integration/public-rooms.test.ts`, `quality.spec.ts` | Off unless `PUBLIC_ROOMS`; only host-listed lobbies appear (never link-only, solo, started or full rooms, never the invite secret); quick join picks the fullest table and skips tables you were kicked from; in the browser a second player finds the table and quick-joins, and the dialog passes the WCAG audit. |
 | Soak | `pnpm test` (`SOAK_ROOMS=60` for more) | `tests/integration/soak.test.ts` | 30 (or more) matches at once on a real SQLite file, with a third of the players reconnecting mid-match: every match completes exactly once, health stays under 500 ms, command latency p95 < 20 ms (measured 1.2 ms at 60 matches). |
 | Accessibility + quality E2E | `pnpm test:e2e` | `tests/e2e/quality.spec.ts`, `a11y.ts` | axe WCAG 2.1 A/AA audit with zero violations on every screen; keyboard-only play from the name field to a ballot vote; reload mid-match resumes without replaying the role card; reduced motion, high contrast and Larger text apply and persist; 200% browser zoom (720×450) keeps every seat on screen. The showcase runs a full match at 1440 px **and 360 px**, checks for no sideways scroll in every phase, audits the results screen and starts a rematch. |
 | Simulation | `pnpm simulate` | `tests/simulation/run.ts` | 10,000 seeded bot games across 6–14 seats: 0 rule violations, all terminate, every seat count inside the 35–65% band, balance table → `docs/simulation-report.md`. |
@@ -34,6 +35,7 @@
 | LLM optional, bounded, safe | LLM adapter suite |
 | Accessibility (WCAG 2.1 AA, keyboard, 200% zoom, 360 px) | E2E quality + showcase specs |
 | Stability under load | soak test |
+| FR-19 public room browser (P1) | public rooms tests |
 
 ## Manual QA checklist (per release)
 

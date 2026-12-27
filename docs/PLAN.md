@@ -132,7 +132,15 @@ Entries are appended per milestone: what changed, evidence, defects, blockers.
 - **Config:** `ROOM_CREATES_PER_MINUTE` is now a setting (it was hard-coded at 6/min per IP, which would block a LAN party behind one NAT).
 - **Docs:** corrected the text-size claim (in-game setting goes to 130%; 200% is browser zoom, which is tested).
 
+### PRD audit and FR-19 public rooms
+- Walked FR-01…FR-20 against code and tests. Every P0 requirement has a passing test.
+- Built **FR-19 (P1) open tables**:
+  - `PUBLIC_ROOMS` operator switch; per-room host opt-in ("List on open tables").
+  - `rooms.list` (rate-limited, fullest first, no secrets) and `rooms.quickJoin`, plus the Open tables panel in the Join dialog.
+  - Capacity: tables leave the list once full, started, link-only or hostless. Kicked players are not dealt back in.
+- Screen readers now hear one "10 seconds left" warning before a secret choice closes.
+
 ### Known limitations
 - Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests).
-- No public room browser yet: rooms are joined by code or invite link (the `PUBLIC_ROOMS` flag is reserved and has no effect).
+- Spectating live matches (FR-20, P1) is not built; finished matches are reviewable by their players (results timeline and board review).
 - One server process: rooms are not shared across instances, so scale vertically.

@@ -58,8 +58,11 @@ export const RoomConfigureSchema = z
     linkOnly: z.boolean().optional(),
     fillWithBots: z.boolean().optional(),
     llmBots: z.boolean().optional(),
+    listed: z.boolean().optional(),
   })
   .strict();
+
+export const QuickJoinSchema = ProfileSchema.strict();
 
 export const AddBotSchema = z.object({ count: z.number().int().min(1).max(MAX_SEATS).optional() }).strict();
 export const RemoveBotSchema = z.object({ playerId }).strict();

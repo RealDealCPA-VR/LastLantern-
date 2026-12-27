@@ -14,6 +14,7 @@ import {
   NightSubmitSchema,
   PhaseReadySchema,
   ProfileSchema,
+  QuickJoinSchema,
   ReadySchema,
   RemoveBotSchema,
   ReportSchema,
@@ -22,6 +23,7 @@ import {
   RoomJoinSchema,
   TakeoverSchema,
   type Ack,
+  type OpenTableView,
   type ServerInfo,
 } from '@lastlantern/protocol';
 import type { Command } from '@lastlantern/rules';
@@ -183,6 +185,30 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
   const generalLimiter = new RateLimiter(30, 15 / 1000);
   const chatLimiter = new RateLimiter(config.chatBurst, config.chatPerTenSeconds / 10_000);
   const joinLimiter = new RateLimiter(12, 12 / 60_000);
+  const listLimiter = new RateLimiter(30, 30 / 60_000);
+
+  /** Open tables, fullest first so players gather instead of scattering. */
+  const openTables = (): OpenTableView[] =>
+    [...manager.rooms.values()]
+      .filter((r) => r.isDiscoverable())
+      .map((r) => {
+        const host = r.member(r.hostId);
+        return {
+          code: r.code,
+          hostName: host?.name ?? 'Host',
+          hostAvatar: host?.avatar ?? 'ember',
+          humans: r.humans().length,
+          bots: r.members.filter((m) => m.isBot).length,
+          seats: r.settings.seats,
+          openSeats: r.openHumanSeats(),
+          speed: r.settings.speed,
+          difficulty: r.settings.difficulty,
+          llmBots: r.settings.llmBots,
+          createdAt: r.createdAt,
+        };
+      })
+      .sort((a, b) => b.humans - a.humans || a.createdAt - b.createdAt)
+      .slice(0, 50);
   const createLimiter = new RateLimiter(config.roomCreatesPerMinute, config.roomCreatesPerMinute / 60_000);
   const idempotency = new Map<string, Lru<Ack>>();
 
@@ -310,15 +336,39 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
       const secretOk = !!p.value.secret && safeEqual(p.value.secret, room.inviteSecret);
       if (p.value.secret && !secretOk) return fail('bad_invite', 'That invite link is not valid.');
       if (room.settings.linkOnly && !secretOk) return fail('invite_required', 'This room only accepts its invite link.');
+      return seat(room, p.value.name, p.value.avatar);
+    });
+
+    /** Shared by join and quick join: the room has already passed its access checks. */
+    function seat(room: Room, name: string, avatar: string) {
       if (room.status !== 'lobby') return err('in_progress', 'A match is in progress. Ask the host to let you in for the rematch.');
       if (room.isFull()) return err('full', 'That room is full.');
       leaveCurrent(socket);
       const now = Date.now();
-      const m = room.addHuman(sid, p.value.name, p.value.avatar, now);
+      const m = room.addHuman(sid, name, avatar, now);
       manager.bind(sid, room, m.id);
       attach(socket, room, m.id);
       room.flush();
       return ok({ code: room.code, memberId: m.id });
+    }
+
+    on('rooms.list', false, () => {
+      if (!config.publicRooms) return err('disabled', 'This server does not list public rooms.');
+      if (!listLimiter.take(`${socket.data.ip}`)) return err('rate_limited', 'Slow down a little.');
+      return ok({ tables: openTables() });
+    });
+
+    on('rooms.quickJoin', false, (payload) => {
+      if (!config.publicRooms) return err('disabled', 'This server does not list public rooms.');
+      const p = parse(QuickJoinSchema, payload);
+      if (!p.ok) return p.ack;
+      if (!joinLimiter.take(`${socket.data.ip}`, Date.now(), 0)) return err('rate_limited', 'Too many attempts. Wait a minute.');
+      const current = manager.seatOf(sid);
+      const pick = openTables()
+        .map((t) => manager.get(t.code)!)
+        .find((r) => r !== current?.room && !r.banned.has(sid));
+      if (!pick) return err('not_found', 'No open tables right now. Host one and list it.');
+      return seat(pick, p.value.name, p.value.avatar);
     });
 
     on('room.leave', false, () => {
