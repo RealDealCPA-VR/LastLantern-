@@ -63,11 +63,13 @@ Every setting is an environment variable. All of them are optional and documente
 | `BOT_MESSAGE_GAP_MS` | `1100` | Pacing between public bot lines |
 | `CHAT_BURST` / `CHAT_PER_10S` | `4` / `6` | Chat rate limit per player |
 | `PUBLIC_ROOMS` | `false` | Lets hosts list their room on **Open tables** (Home → Join a room), with quick join. Listed rooms are never link-only, solo or in progress; invite secrets are never listed. Hosts keep kick and report tools. |
+| `SPECTATOR_DELAY_SECONDS` | `10` | How far the spectator feed lags the live table (0–300). Spectators get only what someone with no seat may see (no living roles, night actions, Veil or afterlife chat) and only after this delay, so a watcher can't relay timing to a player in real time |
+| `MAX_SPECTATORS` | `20` | Watchers per room; `0` turns spectating off server-wide. Hosts can also close their own room to spectators in the lobby |
 | `ROOM_CREATES_PER_MINUTE` | `6` | Rooms (solo games included) one IP may start per minute; raise it for a LAN party behind one shared IP |
 | `CHAT_RETENTION_DAYS` | `7` | Finished match logs older than this are pruned |
 | `LLM_*` | off | Optional AI-voiced bots, see below |
 
-Per-room settings (seats, distribution, pace, custom timings, rescue night, bot difficulty, fill with bots, link-only, AI voices) are chosen by the host in the lobby. Validation is done on the server.
+Per-room settings (seats, distribution, pace, custom timings, rescue night, bot difficulty, fill with bots, link-only, spectators, AI voices) are chosen by the host in the lobby. Validation is done on the server.
 
 ## Optional: AI-voiced bots
 

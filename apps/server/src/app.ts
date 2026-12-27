@@ -21,6 +21,7 @@ import {
   RoomConfigureSchema,
   RoomCreateSchema,
   RoomJoinSchema,
+  SpectateSchema,
   TakeoverSchema,
   type Ack,
   type OpenTableView,
@@ -100,6 +101,8 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
     rulesetVersion: RULESET_VERSION,
     llmAvailable: !!llm?.available,
     publicRooms: config.publicRooms,
+    spectators: config.maxSpectators > 0,
+    spectatorDelaySeconds: config.spectatorDelaySeconds,
     production: config.production,
   }));
   app.get('/api/metrics', async () => ({
@@ -289,6 +292,7 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
       if (!p.ok) return p.ack;
       if (p.value.debug && !config.debugMatches) return err('forbidden', 'Debug matches are disabled on this server.');
       if (manager.rooms.size >= config.maxRooms) return err('capacity', 'The retreat is full right now. Try again soon.');
+      stopWatching();
       leaveCurrent(socket);
       const now = Date.now();
       const room = manager.create(now);
@@ -343,6 +347,7 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
     function seat(room: Room, name: string, avatar: string) {
       if (room.status !== 'lobby') return err('in_progress', 'A match is in progress. Ask the host to let you in for the rematch.');
       if (room.isFull()) return err('full', 'That room is full.');
+      stopWatching();
       leaveCurrent(socket);
       const now = Date.now();
       const m = room.addHuman(sid, name, avatar, now);
@@ -352,10 +357,58 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
       return ok({ code: room.code, memberId: m.id });
     }
 
+    // ------------------------------------------------------------ spectating (FR-20)
+    let watching: Room | null = null;
+    const stopWatching = () => {
+      if (!watching) return;
+      watching.removeSpectator(socket.id, Date.now());
+      void socket.leave(watching.specChannel());
+      watching.flush();
+      watching = null;
+    };
+
+    on('room.spectate', false, (payload) => {
+      const p = parse(SpectateSchema, payload);
+      if (!p.ok) return p.ack;
+      const ipKey = `${socket.data.ip}`;
+      if (!joinLimiter.take(ipKey, Date.now(), 0)) return err('rate_limited', 'Too many attempts. Wait a minute.');
+      const room = manager.get(p.value.code);
+      if (!room) {
+        joinLimiter.take(ipKey);
+        return err('not_found', 'No room with that code.');
+      }
+      if (config.maxSpectators === 0) return err('disabled', 'This server does not allow spectators.');
+      if (!room.settings.allowSpectators) return err('forbidden', 'This table is not open to spectators.');
+      if (room.banned.has(sid)) return err('forbidden', 'You cannot watch this room.');
+      const secretOk = !!p.value.secret && safeEqual(p.value.secret, room.inviteSecret);
+      if (p.value.secret && !secretOk) {
+        joinLimiter.take(ipKey);
+        return err('bad_invite', 'That invite link is not valid.');
+      }
+      if ((room.settings.linkOnly || room.solo) && !secretOk) return err('invite_required', 'This room only accepts its invite link.');
+      if (manager.seatOf(sid)) return err('seated', 'Leave your current room before watching another.');
+      if (watching !== room && room.spectators.size >= config.maxSpectators) return err('full', 'The gallery is full.');
+      stopWatching();
+      watching = room;
+      void socket.join(room.specChannel());
+      room.addSpectator(socket.id, Date.now());
+      room.flush();
+      return ok({ code: room.code, delaySeconds: config.spectatorDelaySeconds });
+    });
+
+    on('spectate.leave', false, () => {
+      stopWatching();
+      return ok();
+    });
+
     on('rooms.list', false, () => {
       if (!config.publicRooms) return err('disabled', 'This server does not list public rooms.');
       if (!listLimiter.take(`${socket.data.ip}`)) return err('rate_limited', 'Slow down a little.');
-      return ok({ tables: openTables() });
+      const live = [...manager.rooms.values()]
+        .filter((r) => r.settings.listed && r.settings.allowSpectators && config.maxSpectators > 0 && r.status === 'in_match' && r.spectators.size < config.maxSpectators)
+        .slice(0, 20)
+        .map((r) => ({ code: r.code, hostName: r.member(r.hostId)?.name ?? 'Host', hostAvatar: r.member(r.hostId)?.avatar ?? 'ember', players: r.match?.state.players.length ?? 0, round: r.match?.state.phase.round ?? 0, watching: r.spectators.size }));
+      return ok({ tables: openTables(), live });
     });
 
     on('rooms.quickJoin', false, (payload) => {
@@ -537,6 +590,7 @@ export async function buildApp(config: ServerConfig, opts: { fetchImpl?: typeof 
     gameplay('phase.ready', PhaseReadySchema, (v: { phaseId: number; ready: boolean }, memberId) => ({ type: 'ready', actor: memberId, phaseId: v.phaseId, ready: v.ready }));
 
     socket.on('disconnect', () => {
+      stopWatching();
       const seat = manager.seatOf(sid);
       if (!seat) return;
       void (async () => {

@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import type { Ack, MatchSnapshot, MatchUpdate, RoomNotice, RoomView, ServerInfo } from '@lastlantern/protocol';
+import type { Ack, MatchSnapshot, MatchUpdate, RoomNotice, RoomView, ServerInfo, SpectateView } from '@lastlantern/protocol';
 import { useStore } from '../store';
 import { sfx } from '../audio/engine';
 
@@ -44,6 +44,17 @@ export function connect(): void {
     if (room.status === 'lobby' && prev?.status === 'results') st().set({ match: null, events: [] });
   });
   s.on('room.none', () => st().set({ room: null, match: null, events: [] }));
+  s.on('spectate.state', (v: SpectateView) => {
+    const prev = st().spectating;
+    // The delayed feed is stamped with capture time; start its clock fresh rather than smoothing from live time.
+    st().set(prev ? { spectating: v } : { spectating: v, clockOffset: 0 });
+    // A new match begins (or the table returns to its lobby): drop the previous match's frames.
+    if (prev && prev.status !== v.status && (v.status === 'lobby' || (v.status === 'in_match' && prev.status === 'lobby'))) st().set({ match: null, events: [] });
+  });
+  s.on('spectate.end', (e: { reason: string }) => {
+    st().set({ spectating: null, match: null, events: [], clockOffset: 0 });
+    st().toast(e.reason, 'info');
+  });
   s.on('room.kicked', () => {
     st().set({ room: null, match: null, events: [] });
     st().toast('The host asked you to leave that room.', 'error');
@@ -108,4 +119,10 @@ export async function act<T = unknown>(event: string, payload?: unknown): Promis
   const ack = await send<T>(event, payload);
   if (!ack.ok) useStore.getState().toast(ack.error ?? 'That did not work.', 'error');
   return ack;
+}
+
+/** Stop watching a table (spectator mode). */
+export async function stopWatching(): Promise<void> {
+  await send('spectate.leave');
+  useStore.getState().set({ spectating: null, match: null, events: [], clockOffset: 0 });
 }

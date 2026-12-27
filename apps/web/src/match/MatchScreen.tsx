@@ -70,7 +70,7 @@ export function MatchScreen() {
         {(['chat', 'cast', 'you'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} aria-pressed={tab === t} onClick={() => setTab(t)}>
             <Icon name={t === 'chat' ? 'chat' : t === 'cast' ? 'users' : 'candle'} size={18} />
-            {t === 'chat' ? 'Chat' : t === 'cast' ? 'Guests' : 'You'}
+            {t === 'chat' ? 'Chat' : t === 'cast' ? 'Guests' : m.me ? 'You' : 'Gallery'}
           </button>
         ))}
       </nav>

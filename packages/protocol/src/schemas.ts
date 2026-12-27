@@ -59,6 +59,14 @@ export const RoomConfigureSchema = z
     fillWithBots: z.boolean().optional(),
     llmBots: z.boolean().optional(),
     listed: z.boolean().optional(),
+    allowSpectators: z.boolean().optional(),
+  })
+  .strict();
+
+export const SpectateSchema = z
+  .object({
+    code: z.string().regex(/^[A-Z0-9]{6}$/),
+    secret: z.string().max(64).regex(/^[A-Za-z0-9_-]*$/).optional(),
   })
   .strict();
 

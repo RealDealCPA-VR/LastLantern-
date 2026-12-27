@@ -33,6 +33,7 @@ Play solo against labelled bots with real personalities in under ten seconds, or
 | 🕯️ **The Truth, night by night** | When it ends, every secret unlocks: who the Veil targeted, who the Warden sheltered, what the Drifter saw. You also get accolades (Sharpest eye, Barred door, Night owl, Silver tongue…) and one-click rematch. |
 | 🎻 **Synthesised soundscape** | Rain, wind, hearth crackle, night drones and bells, all synthesised live with WebAudio. Separate volume buses, and every cue has a visual equivalent. |
 | 🧠 **Optional AI voices** | Point it at a local model (Ollama, LM Studio, vLLM…) and bots *phrase* their lines with it. Decisions stay deterministic, and output is bounded, filtered and falls back instantly. |
+| 👁️ **The Gallery** | Watch any match you have the code for, on a short delay and with only what the whole lodge can see: no living roles, no night actions, no private channels. When it ends, the roles flip for watchers too. |
 | 🚪 **Open tables** | Optional public lobby: hosts list their room, and players browse live tables or hit **Quick join** to land at the fullest one. It's off by default and switched on per server. |
 | 🔒 **Leak-proof by design** | The server is authoritative, and each seat receives only its own projection of the game, so nothing can be "inspect-elemented". Tests scan every message every seat receives. |
 
@@ -115,6 +116,7 @@ Full rules: [docs/rules.md](docs/rules.md) · in-game: **How to play** and **Gui
 | Bots | Fill empty seats, add or remove individually, difficulty Easy / Normal / Hard |
 | Privacy | Link-only rooms (the code alone isn't enough) |
 | Open tables | List the room for anyone on the server, when the operator enables `PUBLIC_ROOMS` |
+| Spectators | On by default: anyone with the code (or the link, for link-only rooms) can **Watch** a delayed, public-only feed. Listed matches appear under "Matches in progress" |
 | AI voices | Per-room toggle, also in the solo setup, when the server has a model configured |
 
 ### For each player (stored on their device)
@@ -132,6 +134,8 @@ BOT_DIFFICULTY=normal
 BOT_MESSAGE_GAP_MS=1100
 CHAT_RETENTION_DAYS=7
 PUBLIC_ROOMS=true          # hosts can list rooms; players browse "Open tables" or quick-join
+SPECTATOR_DELAY_SECONDS=10 # the watch feed lags the table by this much
+MAX_SPECTATORS=20          # per room; 0 turns spectating off
 
 # Optional AI-voiced bots, any OpenAI-compatible endpoint
 LLM_ENABLED=true
@@ -176,7 +180,7 @@ pnpm simulate       # 10,000 seeded bot games → docs/simulation-report.md
 Highlights:
 
 - **Simulation:** 10,000 games, **0 rule violations**, 0 hangs, and an overall split of 49.4% guests / 50.6% Veil, and every table size from 6 to 14 inside the PRD's 35–65% balance band.
-- **Leak tests:** every message every seat receives is serialised and scanned for roles, targets and seeds.
+- **Leak tests:** every message every seat receives is serialised and scanned for roles, targets and seeds. A spectator watching a whole match is checked frame by frame the same way.
 - **Adversarial clients:** forged commands, replays, acting out of turn and cross-room access are all rejected.
 - **LLM adapter:** timeouts, malformed output, prompt injection and unsafe text all fall back cleanly, both in unit tests and in a real match against a local fake model.
 - **Load:** 60 matches at once (about 600 bots) with 20 mid-match reconnects. All finished exactly once, with command latency at the 95th percentile of 1.2 ms (`SOAK_ROOMS=60 pnpm test`).

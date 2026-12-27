@@ -9,6 +9,7 @@ import { nameMap, phaseHint } from '../lib/match';
 import { useSelection } from './hooks';
 import { RoleCard } from './Overlays';
 import { TallyCard } from './Stage';
+import { GalleryPanel } from './Gallery';
 
 /** Your secret: role, what only you know, and what you can do right now. */
 export function YouPanel() {
@@ -28,7 +29,7 @@ export function YouPanel() {
     }
     return out.reverse();
   }, [events, players]);
-  if (!me) return null;
+  if (!me) return <GalleryPanel />;
   const def = ROLES[me.role];
   return (
     <section className={`panel you-panel role-${me.role}`} aria-label="Your role">

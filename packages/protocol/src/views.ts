@@ -104,6 +104,26 @@ export interface RoomSettingsView {
   llmAvailable: boolean;
   listed: boolean;
   publicRoomsAvailable: boolean;
+  allowSpectators: boolean;
+}
+
+/** A listed match in progress that can be watched. */
+export interface LiveTableView {
+  code: string;
+  hostName: string;
+  hostAvatar: string;
+  players: number;
+  round: number;
+  watching: number;
+}
+
+/** What a spectator knows about the room they are watching. Never includes members' private data. */
+export interface SpectateView {
+  code: string;
+  hostName: string;
+  status: 'lobby' | 'in_match' | 'results';
+  delaySeconds: number;
+  watching: number;
 }
 
 /** One entry on the open-tables list. Never includes the invite secret. */
@@ -146,6 +166,8 @@ export interface RoomView {
   takeoverOffers: { playerId: string; name: string }[];
   notices: RoomNotice[];
   solo: boolean;
+  /** People watching the delayed public feed. */
+  spectators: number;
 }
 
 export interface RoomNotice {
@@ -168,4 +190,7 @@ export interface ServerInfo {
   llmAvailable: boolean;
   publicRooms: boolean;
   production: boolean;
+  /** Spectating enabled on this server (MAX_SPECTATORS > 0). */
+  spectators: boolean;
+  spectatorDelaySeconds: number;
 }

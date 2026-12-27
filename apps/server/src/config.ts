@@ -39,6 +39,10 @@ export interface ServerConfig {
   reconnectGraceSeconds: number;
   chatBurst: number;
   chatPerTenSeconds: number;
+  /** Seconds the public spectator feed lags the live match (FR-20). */
+  spectatorDelaySeconds: number;
+  /** Spectators per room; 0 turns spectating off server-wide. */
+  maxSpectators: number;
   /** Rooms one IP address may create per minute (solo matches count). */
   roomCreatesPerMinute: number;
   chatRetentionDays: number;
@@ -98,6 +102,8 @@ export function loadConfig(): ServerConfig {
     chatBurst: num('CHAT_BURST', 4, 1, 50),
     chatPerTenSeconds: num('CHAT_PER_10S', 6, 1, 100),
     roomCreatesPerMinute: num('ROOM_CREATES_PER_MINUTE', 6, 1, 1000),
+    spectatorDelaySeconds: num('SPECTATOR_DELAY_SECONDS', 10, 0, 300),
+    maxSpectators: num('MAX_SPECTATORS', 20, 0, 500),
     chatRetentionDays: num('CHAT_RETENTION_DAYS', 7, 0, 3650),
     defaultDifficulty: (['easy', 'normal', 'hard'] as const).find((d) => d === str('BOT_DIFFICULTY', 'normal')) ?? 'normal',
     botMessageGapMs: num('BOT_MESSAGE_GAP_MS', 1100, 0, 10_000),

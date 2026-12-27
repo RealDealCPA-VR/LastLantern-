@@ -293,6 +293,7 @@ function SettingsPanel({ isHost }: { isHost: boolean }) {
         />
         <Toggle label="Fill empty seats with bots" checked={s.fillWithBots} onChange={(fillWithBots) => conf({ fillWithBots })} />
         <Toggle label="Invite link required" hint="Off lets anyone with the six-letter code join." checked={s.linkOnly} onChange={(linkOnly) => conf({ linkOnly })} />
+        <Toggle label="Allow spectators" hint="People with the code (or link, if required) can watch a delayed, public-only view. They never see hidden roles or private channels." checked={s.allowSpectators} onChange={(allowSpectators) => conf({ allowSpectators })} />
         {s.publicRoomsAvailable && (
           <Toggle label="List on open tables" hint="Anyone on this server can find and join from the home screen. Turns off the invite-link requirement." checked={s.listed} onChange={(listed) => conf({ listed })} />
         )}

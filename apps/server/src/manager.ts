@@ -44,6 +44,7 @@ export class RoomManager {
   delete(code: string): void {
     const room = this.rooms.get(code);
     if (!room) return;
+    room.endSpectating('This room has closed.');
     for (const m of room.members) if (m.sessionId) this.seats.delete(m.sessionId);
     this.rooms.delete(code);
     this.store.deleteRoom(code);

@@ -818,3 +818,9 @@
   color: var(--text-2);
   font-size: 0.8rem;
 }
+
+.live-h {
+  margin: 16px 0 8px;
+  font-family: var(--font-display, serif);
+  font-size: 1.05rem;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AVATARS, DISTRIBUTIONS, MAX_SEATS, MIN_SEATS, NAME_MAX_LENGTH } from '@lastlantern/content';
-import type { Difficulty, OpenTableView } from '@lastlantern/protocol';
+import type { Difficulty, LiveTableView, OpenTableView } from '@lastlantern/protocol';
 import { prefersReducedMotion, useStore } from '../store';
 import { act, send } from '../net/client';
 import { Scene } from '../art/Scene';
@@ -238,6 +238,7 @@ function SoloModal({ onClose }: { onClose: () => void }) {
 function JoinModal({ onClose }: { onClose: () => void }) {
   const profile = useProfile();
   const publicRooms = useStore((s) => !!s.info?.publicRooms);
+  const spectateOk = useStore((s) => s.info?.spectators !== false);
   const invite = useStore((s) => s.pendingInvite);
   const set = useStore((s) => s.set);
   const [code, setCode] = useState(invite?.code ?? '');
@@ -254,6 +255,17 @@ function JoinModal({ onClose }: { onClose: () => void }) {
     setBusy(false);
     if (ack.ok) set({ pendingInvite: null });
     else setError(ack.error ?? 'Could not join.');
+  };
+  const watch = async () => {
+    const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.length !== 6) return setError('Room codes are six letters and numbers.');
+    setBusy(true);
+    setError(null);
+    const secret = invite && invite.code === clean ? invite.secret : undefined;
+    const ack = await send('room.spectate', { code: clean, ...(secret ? { secret } : {}) });
+    setBusy(false);
+    if (ack.ok) set({ pendingInvite: null });
+    else setError(ack.error ?? 'Could not watch that table.');
   };
   return (
     <Modal title={invite ? 'You have been invited' : 'Join a room'} onClose={onClose}>
@@ -287,6 +299,11 @@ function JoinModal({ onClose }: { onClose: () => void }) {
           <Button variant="primary" size="lg" type="submit" disabled={busy}>
             <Icon name="door" /> {busy ? 'Knocking…' : 'Join'}
           </Button>
+          {spectateOk && (
+            <Button variant="ghost" size="lg" type="button" onClick={() => void watch()} disabled={busy} title="Watch the delayed public feed without taking a seat">
+              <Icon name="eye" /> Watch
+            </Button>
+          )}
         </div>
       </form>
       {publicRooms && !invite && <OpenTables onError={setError} />}
@@ -301,12 +318,16 @@ const CUNNING: Record<string, string> = { easy: 'Gentle bots', normal: 'Sharp bo
 function OpenTables({ onError }: { onError: (e: string | null) => void }) {
   const profile = useProfile();
   const [tables, setTables] = useState<OpenTableView[] | null>(null);
+  const [live, setLive] = useState<LiveTableView[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const r = await send<{ tables: OpenTableView[] }>('rooms.list');
-      if (alive && r.ok) setTables(r.data!.tables);
+      const r = await send<{ tables: OpenTableView[]; live?: LiveTableView[] }>('rooms.list');
+      if (alive && r.ok) {
+        setTables(r.data!.tables);
+        setLive(r.data!.live ?? []);
+      }
     };
     void load();
     const t = setInterval(() => void load(), 5000);
@@ -315,7 +336,12 @@ function OpenTables({ onError }: { onError: (e: string | null) => void }) {
       clearInterval(t);
     };
   }, []);
-  const go = async (event: 'room.join' | 'rooms.quickJoin', code?: string) => {
+  const go = async (event: 'room.join' | 'rooms.quickJoin' | 'room.spectate', code?: string) => {
+    if (event === 'room.spectate') {
+      const r = await send('room.spectate', { code });
+      if (!r.ok) onError(r.error ?? 'Could not watch that table.');
+      return;
+    }
     if (!profile.valid) return onError('Choose a name first.');
     setBusy(true);
     onError(null);
@@ -353,6 +379,27 @@ function OpenTables({ onError }: { onError: (e: string | null) => void }) {
             </li>
           ))}
         </ul>
+      )}
+      {live.length > 0 && (
+        <>
+          <h3 className="live-h">Matches in progress</h3>
+          <ul className="open-table-list">
+            {live.map((t) => (
+              <li key={t.code} className="open-table">
+                <Portrait avatar={t.hostAvatar} size={40} plain />
+                <div className="open-table-info">
+                  <strong>{t.hostName}’s table</strong>
+                  <span>
+                    {t.players} players · {t.round > 0 ? `round ${t.round}` : 'just starting'} · {t.watching} watching
+                  </span>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => void go('room.spectate', t.code)} ariaLabel={`Watch ${t.hostName}’s table`}>
+                  <Icon name="eye" size={14} /> Watch
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

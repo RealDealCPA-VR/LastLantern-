@@ -5,12 +5,15 @@ import { Announcer, ConnectionBadge, Toasts } from './ui/primitives';
 import { Home } from './screens/Home';
 import { Lobby } from './screens/Lobby';
 import { MatchScreen } from './match/MatchScreen';
+import { WatchWaiting } from './match/Gallery';
 import { HowToPlay } from './screens/HowToPlay';
 import { Tutorial } from './screens/Tutorial';
 import { SettingsModal } from './screens/Settings';
 
 export function App() {
   const room = useStore((s) => s.room);
+  const spectating = useStore((s) => s.spectating);
+  const match = useStore((s) => s.match);
   const homeView = useStore((s) => s.homeView);
   const prefs = useStore((s) => s.prefs);
 
@@ -42,7 +45,8 @@ export function App() {
   }, [room?.status, room]);
 
   let screen;
-  if (room?.status === 'lobby') screen = <Lobby />;
+  if (spectating) screen = match && spectating.status !== 'lobby' ? <MatchScreen /> : <WatchWaiting />;
+  else if (room?.status === 'lobby') screen = <Lobby />;
   else if (room && (room.status === 'in_match' || room.status === 'results')) screen = <MatchScreen />;
   else if (homeView === 'howto') screen = <HowToPlay />;
   else if (homeView === 'tutorial') screen = <Tutorial />;

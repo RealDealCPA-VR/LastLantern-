@@ -195,3 +195,52 @@ test('open tables: a host lists a room, another player finds it and quick-joins'
   await hostCtx.close();
   await guestCtx.close();
 });
+
+test('spectating: a listed match can be watched on a delay, with only public information', async ({ browser }) => {
+  const hostCtx = await browser.newContext();
+  const viewerCtx = await browser.newContext();
+  const hostPage = await hostCtx.newPage();
+  const viewer = await viewerCtx.newPage();
+
+  await named(hostPage, 'Marlow');
+  await hostPage.getByRole('button', { name: /Host a room/ }).click();
+  await hostPage.getByRole('switch', { name: 'List on open tables' }).click();
+  await expect(hostPage.getByRole('switch', { name: 'Allow spectators' })).toHaveAttribute('aria-checked', 'true');
+  await hostPage.getByRole('button', { name: /Light the first lantern/ }).click();
+  const card = hostPage.getByRole('dialog', { name: 'Your role card' });
+  await card.getByRole('button', { name: 'I understand' }).click();
+
+  await named(viewer, 'Juniper');
+  await viewer.getByRole('button', { name: /Join a room/ }).click();
+  const dlg = viewer.getByRole('dialog');
+  await expect(dlg.getByRole('heading', { name: 'Matches in progress' })).toBeVisible({ timeout: 10_000 });
+  await dlg.getByRole('button', { name: 'Watch Marlow’s table' }).click();
+
+  // The delayed feed arrives: the board, with the gallery panel in place of a role.
+  const gallery = viewer.getByRole('region', { name: 'The gallery' });
+  await expect(gallery).toBeVisible({ timeout: 15_000 });
+  await expect(gallery.getByText('2 seconds behind', { exact: false })).toBeVisible();
+  await expect(viewer.getByRole('region', { name: 'Council circle' }).getByRole('button')).toHaveCount(10);
+  await expect(viewer.getByRole('dialog', { name: 'Your role card' })).toHaveCount(0);
+  await expect(viewer.locator('.you-role', { hasText: /Veil|Warden|Drifter|Guest/ })).toHaveCount(0);
+  // No living player's role is anywhere in the spectator's cast list.
+  await expect(viewer.locator('.cast-row:not(.removed)').getByText(/Veil|Warden|Drifter/)).toHaveCount(0);
+  await expect(viewer.getByText('Spectating.').first()).toBeVisible();
+  await expect(hostPage.getByText('1 watching')).toBeVisible({ timeout: 10_000 });
+  await audit(viewer, 'spectator gallery');
+  await viewer.screenshot({ path: 'tests/e2e/.output/screens/spectate-1440.png' });
+
+  // On a phone the gallery sits behind its own tab and nothing overflows.
+  await viewer.setViewportSize({ width: 360, height: 740 });
+  await viewer.getByRole('button', { name: 'Gallery' }).click();
+  await expect(gallery).toBeVisible();
+  expect(await viewer.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await viewer.screenshot({ path: 'tests/e2e/.output/screens/spectate-360.png' });
+  await viewer.setViewportSize({ width: 1440, height: 900 });
+
+  await gallery.getByRole('button', { name: 'Stop watching' }).click();
+  await expect(viewer.getByRole('button', { name: /Join a room/ })).toBeVisible();
+
+  await hostCtx.close();
+  await viewerCtx.close();
+});

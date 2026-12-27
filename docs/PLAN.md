@@ -140,7 +140,14 @@ Entries are appended per milestone: what changed, evidence, defects, blockers.
   - Capacity: tables leave the list once full, started, link-only or hostless. Kicked players are not dealt back in.
 - Screen readers now hear one "10 seconds left" warning before a secret choice closes.
 
+### FR-20 spectating
+- **Gallery mode:** watchers hold no seat. The server sends them the no-seat projection (`me = null`) on a separate channel, so they never receive the member room view (invite secret, lobby chat).
+- **Delay:** frames are captured live and delivered after `SPECTATOR_DELAY_SECONDS` (default 10), stamped with capture time so the lantern clock reads as it did then.
+- **Access:** link-only and solo rooms need the invite secret; hosts can turn spectators off (watchers are told and returned home); `MAX_SPECTATORS` caps each room and `0` disables it server-wide.
+- **Finding a match:** Join → enter a code → **Watch**, or pick from "Matches in progress" when the room is listed on open tables.
+- **Gallery panel:** replaces "You" with what the watcher can and cannot see, the role distribution and how many roles are known. Players see "N watching" in the top bar.
+- **Tests:** a full match watched end to end with leak checks on every frame, delay timing, access rules, and a browser test at 1440 and 360 px with an accessibility audit.
+
 ### Known limitations
 - Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests).
-- Spectating live matches (FR-20, P1) is not built; finished matches are reviewable by their players (results timeline and board review).
 - One server process: rooms are not shared across instances, so scale vertically.

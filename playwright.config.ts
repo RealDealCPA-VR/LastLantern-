@@ -39,6 +39,7 @@ export default defineConfig({
       DB_PATH: join(tmpdir(), `ll-e2e-${Date.now()}.sqlite`),
       LOG_LEVEL: 'warn',
       PUBLIC_ROOMS: 'true',
+      SPECTATOR_DELAY_SECONDS: '2',
     },
   },
 });

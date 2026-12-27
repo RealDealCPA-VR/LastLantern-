@@ -37,6 +37,7 @@ import {
   type RoomConfigureInput,
   type RoomNotice,
   type RoomView,
+  type SpectateView,
 } from '@lastlantern/protocol';
 import { BotBrain, type BotIntent } from '@lastlantern/bots';
 import type { ServerConfig } from './config';
@@ -72,6 +73,8 @@ export interface RoomSettings {
   llmBots: boolean;
   /** Shown on the server's open-tables list (only when the operator enables PUBLIC_ROOMS). */
   listed: boolean;
+  /** Code/link holders may watch the delayed public feed. */
+  allowSpectators: boolean;
 }
 
 export interface RoomDeps {
@@ -149,6 +152,7 @@ export class Room {
       fillWithBots: true,
       llmBots: false,
       listed: false,
+      allowSpectators: true,
     };
   }
 
@@ -333,6 +337,10 @@ export class Room {
     else if (input.linkOnly) s.listed = false;
     if (input.fillWithBots !== undefined) s.fillWithBots = input.fillWithBots;
     if (input.llmBots !== undefined) s.llmBots = input.llmBots && !!this.deps.llm?.available;
+    if (input.allowSpectators !== undefined) {
+      s.allowSpectators = input.allowSpectators;
+      if (!s.allowSpectators) this.endSpectating('The host closed the room to spectators.');
+    }
     this.touch(now);
     return { ok: true };
   }
@@ -467,6 +475,7 @@ export class Room {
       if (driven) rt.bots.get(viewer)!.observe(state, fresh, now);
       if (human) this.deps.emit(this.memberChannel(viewer), 'match.update', { state, events: fresh, serverNow: now });
     }
+    this.feedSpectators(now);
   }
 
   private feedBot(id: string, now: number, full: boolean): void {
@@ -706,11 +715,73 @@ export class Room {
       takeoverOffers: forId === this.hostId ? this.members.filter((m) => m.takeoverOffered).map((m) => ({ playerId: m.id, name: m.name })) : [],
       notices: this.notices.slice(-30),
       solo: this.solo,
+      spectators: this.spectators.size,
     };
+  }
+
+  // ------------------------------------------------------------ spectators
+
+  /** Socket ids watching the delayed public feed (FR-20). Not members: they hold no seat and cannot act. */
+  readonly spectators = new Set<string>();
+  private specLast = '';
+
+  specChannel(): string {
+    return `spec:${this.code}`;
+  }
+
+  spectateView(): SpectateView {
+    return {
+      code: this.code,
+      hostName: this.member(this.hostId)?.name ?? 'Host',
+      status: this.status,
+      delaySeconds: this.deps.config.spectatorDelaySeconds,
+      watching: this.spectators.size,
+    };
+  }
+
+  addSpectator(socketId: string, now: number): void {
+    this.spectators.add(socketId);
+    this.specLast = '';
+    this.feedSpectators(now);
+    this.touch(now);
+  }
+
+  removeSpectator(socketId: string, now: number): void {
+    if (this.spectators.delete(socketId)) this.touch(now);
+  }
+
+  endSpectating(reason: string): void {
+    if (this.spectators.size === 0) return;
+    this.deps.emit(this.specChannel(), 'spectate.end', { reason });
+    this.spectators.clear();
+    this.dirty = true;
+  }
+
+  /**
+   * Public-only snapshot (the projection for no seat), captured now and delivered after the configured
+   * delay with its capture time, so the spectator's clock shows the moment they are watching. Spectators
+   * never see roles before removal or match end, private votes, faction or afterlife chat, or night actions.
+   */
+  feedSpectators(now: number): void {
+    if (this.spectators.size === 0) return;
+    const rt = this.match;
+    const view = this.spectateView();
+    const snap = rt ? projectSnapshot(rt.state, rt.log, null, now, this.connectedSet(), this.assistedSet()) : null;
+    const key = JSON.stringify([view.status, view.watching, snap?.state, snap?.events.length]);
+    if (key === this.specLast) return;
+    this.specLast = key;
+    // Table status is not secret and arrives at once; only the match feed itself is delayed.
+    this.deps.emit(this.specChannel(), 'spectate.state', view);
+    if (!snap) return;
+    const deliver = () => this.deps.emit(this.specChannel(), 'match.snapshot', snap);
+    const delay = this.deps.config.spectatorDelaySeconds * 1000 * (rt?.debugTimeScale ?? 1);
+    if (delay <= 0) deliver();
+    else setTimeout(deliver, delay).unref?.();
   }
 
   broadcastRoom(): void {
     for (const m of this.humans()) if (m.connected) this.deps.emit(this.memberChannel(m.id), 'room.state', this.view(m.id));
+    this.feedSpectators(Date.now());
   }
 
   touch(now: number): void {
@@ -756,7 +827,7 @@ export class Room {
     r.inviteSecret = snap.inviteSecret;
     r.hostId = snap.hostId;
     r.members = snap.members.map((m) => ({ ...m, connected: m.isBot, disconnectedAt: m.isBot ? null : now, takeoverOffered: false }));
-    r.settings = { ...snap.settings, listed: snap.settings.listed ?? false };
+    r.settings = { ...snap.settings, listed: snap.settings.listed ?? false, allowSpectators: snap.settings.allowSpectators ?? true };
     r.status = snap.status;
     r.lobbyChat = snap.lobbyChat;
     r.notices = snap.notices;

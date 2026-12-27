@@ -19,6 +19,8 @@ export function testConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     chatBurst: 20,
     chatPerTenSeconds: 50,
     roomCreatesPerMinute: 6,
+    spectatorDelaySeconds: 0,
+    maxSpectators: 20,
     chatRetentionDays: 7,
     defaultDifficulty: 'normal',
     botMessageGapMs: 50,

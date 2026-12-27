@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { AVATAR_IDS } from '@lastlantern/content';
-import type { AnyClientEvent, MatchStateView, RoomNotice, RoomView, ServerInfo } from '@lastlantern/protocol';
+import type { AnyClientEvent, MatchStateView, RoomNotice, RoomView, ServerInfo, SpectateView } from '@lastlantern/protocol';
 
 export type Contrast = 'normal' | 'high';
 export type MotionPref = 'system' | 'reduced' | 'full';
@@ -62,6 +62,8 @@ export interface AppState {
   conn: 'connecting' | 'online' | 'offline';
   info: ServerInfo | null;
   room: RoomView | null;
+  /** Set while watching another table's delayed public feed (FR-20). */
+  spectating: SpectateView | null;
   match: MatchStateView | null;
   events: AnyClientEvent[];
   /** serverNow - Date.now(), smoothed */
@@ -87,6 +89,7 @@ export const useStore = create<AppState>((set, get) => ({
   conn: 'connecting',
   info: null,
   room: null,
+  spectating: null,
   match: null,
   events: [],
   clockOffset: 0,

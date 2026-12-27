@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useStore, serverNow } from '../store';
-import { send } from '../net/client';
+import { send, stopWatching } from '../net/client';
 import { Icon, TitleMark } from '../art/Emblems';
 import { useNow, announce } from '../ui/primitives';
 import { phaseTitle, secondsLeft } from '../lib/match';
@@ -57,6 +57,9 @@ export function TopBar() {
   const setPrefs = useStore((s) => s.setPrefs);
   const nb = useStore((s) => s.notebookOpen);
   const rescueSoon = m.rescueIn <= 2 && !m.outcome;
+  const spectating = useStore((s) => s.spectating);
+  const roomSpectators = useStore((s) => s.room?.spectators ?? 0);
+  const watchingCount = spectating ? spectating.watching : roomSpectators;
   return (
     <header className="match-top">
       <div className="top-left">
@@ -72,6 +75,11 @@ export function TopBar() {
             <span className={`rescue ${rescueSoon ? 'soon' : ''}`} title="The rescue party arrives when this reaches zero">
               <Icon name="radio" size={14} /> {m.outcome ? 'The storm has passed' : m.rescueIn <= 0 ? 'Rescue after this vote' : `Rescue in ${m.rescueIn} night${m.rescueIn === 1 ? '' : 's'}`}
             </span>
+            {watchingCount > 0 && (
+              <span className="ready-count watching-count" title="People watching the delayed public feed">
+                <Icon name="eye" size={14} /> {watchingCount} watching
+              </span>
+            )}
             {!m.outcome && (
               <span className="ready-count" title="Living players ready to move on">
                 <Icon name="check" size={14} /> {m.readyCount.ready}/{m.readyCount.total}
@@ -93,10 +101,11 @@ export function TopBar() {
         <button
           className="icon-btn"
           onClick={() => {
-            if (m.outcome || confirm('Leave the match? A bot will not take your seat unless the host allows it.')) void send('room.leave');
+            if (spectating) void stopWatching();
+            else if (m.outcome || confirm('Leave the match? A bot will not take your seat unless the host allows it.')) void send('room.leave');
           }}
-          aria-label="Leave match"
-          title="Leave"
+          aria-label={spectating ? 'Stop watching' : 'Leave match'}
+          title={spectating ? 'Stop watching' : 'Leave'}
         >
           <Icon name="door" size={20} />
         </button>

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ROLES, type RoleId } from '@lastlantern/content';
 import type { AnyClientEvent, ClientEvent, MatchStateView, PlayerView } from '@lastlantern/protocol';
 import { useStore } from '../store';
-import { act, send } from '../net/client';
+import { act, send, stopWatching } from '../net/client';
 import { FactionBadge, Icon, RoleEmblem } from '../art/Emblems';
 import { Portrait } from '../art/Portrait';
 import { Button } from '../ui/primitives';
@@ -62,6 +62,7 @@ function accolades(m: MatchStateView, events: AnyClientEvent[], roles: Record<st
 export function Results() {
   const m = useStore((s) => s.match)!;
   const room = useStore((s) => s.room);
+  const spectating = useStore((s) => !!s.spectating);
   const events = useStore((s) => s.events);
   const [hidden, setHidden] = useState(false);
   const completed = events.find((e): e is ClientEvent<'match.completed'> => e.type === 'match.completed');
@@ -141,7 +142,11 @@ export function Results() {
         <Timeline m={m} events={events} roles={roles} />
 
         <footer className="results-actions">
-          {isHost ? (
+          {spectating ? (
+            <Button variant="primary" size="lg" onClick={() => void stopWatching()}>
+              <Icon name="door" /> Stop watching
+            </Button>
+          ) : isHost ? (
             <Button variant="primary" size="lg" onClick={() => void act('match.rematch')}>
               <Icon name="candle" /> {room?.solo ? 'Play again' : 'Rematch — back to the lodge'}
             </Button>
@@ -153,9 +158,11 @@ export function Results() {
           <Button variant="ghost" onClick={() => setHidden(true)}>
             Review the board
           </Button>
-          <Button variant="ghost" onClick={() => void send('room.leave')}>
-            <Icon name="door" size={16} /> Leave
-          </Button>
+          {!spectating && (
+            <Button variant="ghost" onClick={() => void send('room.leave')}>
+              <Icon name="door" size={16} /> Leave
+            </Button>
+          )}
         </footer>
       </div>
     </div>
