@@ -48,47 +48,75 @@ task-by-task checklist that is ticked off as each milestone lands (each mileston
 ## 3. Milestones & task checklist
 
 ### M0 — Foundations
-- [ ] Workspace scaffold (pnpm, tsconfig base, vitest, lint-free strict TS)
-- [ ] `packages/content`: ruleset `blackpine-1.0.0` — roles, distributions 6–14, timings (standard/fast), narration
-- [ ] `packages/rules`: DRBG + shuffle, state model, role assignment, phase machine, ready gates
-- [ ] Night resolution (Veil plurality/tie, Warden shelter rules, Drifter binary observation, atomic events)
-- [ ] Ballot resolution (≥2 votes, beats abstention, unique top, public record)
-- [ ] Terminal checks (no Veil / parity / rescue after night 8 ballot), exactly-once, no post-end commands
-- [ ] Chat ACL rules (public / veil / afterlife / lobby) and per-phase permissions
-- [ ] `packages/protocol`: zod command schemas, event + view types, projection engine
-- [ ] Unit test matrix (rules + projections + ACL) — `docs/test-matrix.md`
-- [ ] 10,000-game seeded simulation with stats report
+- [x] Workspace scaffold (pnpm, tsconfig base, vitest, lint-free strict TS)
+- [x] `packages/content`: ruleset `blackpine-1.0.0` — roles, distributions 6–14, timings (standard/fast), narration
+- [x] `packages/rules`: DRBG + shuffle, state model, role assignment, phase machine, ready gates
+- [x] Night resolution (Veil plurality/tie, Warden shelter rules, Drifter binary observation, atomic events)
+- [x] Ballot resolution (≥2 votes, beats abstention, unique top, public record)
+- [x] Terminal checks (no Veil / parity / rescue after night 8 ballot), exactly-once, no post-end commands
+- [x] Chat ACL rules (public / veil / afterlife / lobby) and per-phase permissions
+- [x] `packages/protocol`: zod command schemas, event + view types, projection engine
+- [x] Unit test matrix (rules + projections + ACL) — `docs/test-matrix.md`
+- [x] 10,000-game seeded simulation with stats report
 
 ### M1 — First playable
-- [ ] `packages/bots`: deterministic personas, suspicion model, claim parsing, dialogue library, ability heuristics
-- [ ] Server: sessions, room manager (codes + invite secrets), match coordinator & clock, chat service, bot scheduler
-- [ ] Web: home, lobby, role reveal, match view (chat, roster, action strip), night/ballot panels, dawn overlay, results, rematch
-- [ ] Solo match end-to-end; multi-client match end-to-end
+- [x] `packages/bots`: deterministic personas, suspicion model, claim parsing, dialogue library, ability heuristics
+- [x] Server: sessions, room manager (codes + invite secrets), match coordinator & clock, chat service, bot scheduler
+- [x] Web: home, lobby, role reveal, match view (chat, roster, action strip), night/ballot panels, dawn overlay, results, rematch
+- [x] Solo match end-to-end; multi-client match end-to-end
 
 ### M2 — Polished game
-- [ ] Four layered environments (Lodge, Boathouse, Watchtower, Trailhead) with parallax, rain, fog, fire, lightning
-- [ ] 24 generative portraits, 4 role emblems, faction badges, title branding
-- [ ] Procedural audio engine + volume buses + visual equivalents
-- [ ] Notebook (suspicion markers, notes, pinned evidence, evidence board), history
-- [ ] Settings: sound, motion, contrast, text size; How to Play + interactive tutorial
-- [ ] Responsive layout 360px → 1440px+, keyboard-only pass, reduced motion
+- [x] Four layered environments (Lodge, Boathouse, Watchtower, Trailhead) with parallax, rain, fog, fire, lightning
+- [x] 24 generative portraits, 4 role emblems, faction badges, title branding
+- [x] Procedural audio engine + volume buses + visual equivalents
+- [x] Notebook (suspicion markers, notes, pinned evidence, evidence board), history
+- [x] Settings: sound, motion, contrast, text size; How to Play + interactive tutorial
+- [x] Responsive layout 360px → 1440px+, keyboard-only pass, reduced motion
 
 ### M3 — Reliable release
-- [ ] SQLite persistence: snapshots, append-only events, results; crash recovery on boot
-- [ ] Reconnect grace (60s), token rotation, host migration, room TTL, disconnect abstentions
-- [ ] Rate limits, sanitisation, origin checks, idempotency keys, report/mute/kick
-- [ ] Integration tests: multi-client match, forged commands, leak tests, reconnect
-- [ ] Dockerfile + compose + healthcheck, `.env.example`, runbook
+- [x] SQLite persistence: snapshots, append-only events, results; crash recovery on boot
+- [x] Reconnect grace (60s), token rotation, host migration, room TTL, disconnect abstentions
+- [x] Rate limits, sanitisation, origin checks, idempotency keys, report/mute/kick
+- [x] Integration tests: multi-client match, forged commands, leak tests, reconnect
+- [x] Dockerfile + compose + healthcheck, `.env.example`, runbook
 
 ### M4 — Smarter play
-- [ ] OpenAI-compatible LLM adapter (bounded concurrency, timeouts, schema validation, fallback)
-- [ ] Prompt-injection and malformed-output tests
+- [x] OpenAI-compatible LLM adapter (bounded concurrency, timeouts, schema validation, fallback)
+- [x] Prompt-injection and malformed-output tests
 
 ### Release
-- [ ] README, architecture/rules/runbook/content-pipeline docs, asset manifest
-- [ ] Browser QA screenshots desktop + mobile, solo + multiplayer evidence
-- [ ] Known limitations documented
+- [x] README, architecture/rules/runbook/content-pipeline docs, asset manifest
+- [x] Browser QA screenshots desktop + mobile, solo + multiplayer evidence
+- [x] Known limitations documented (see ledger below)
 
 ## 4. Implementation ledger
 
 Entries are appended per milestone: what changed, evidence, defects, blockers.
+
+### M0 — Foundations · `dafce9b`
+- Workspace, content ruleset `blackpine-1.0.0`, rules engine, protocol + projection, 10k simulation.
+- Evidence: 60 rules tests, 13 protocol leak/schema tests, simulation 10,000 games / 0 violations.
+- Defects fixed: distributive `CommandInput` type; seq side-channel closed with opaque event ids.
+
+### M1 — Server + bots · `cfc1762`
+- Fastify + Socket.IO server, sessions with rotating hashed tokens, rooms with code + invite secret, SQLite persistence and crash recovery, moderation, metrics; BotBrain personas, claim parsing, Veil coordination; LLM gateway.
+- Evidence: 8 real-socket integration tests (full match, adversarial clients, reconnect, recovery), 7 bot tests.
+- Defects fixed: bot repeat lines; injected clock for bots; Windows EBUSY on DB close; non-host start → `forbidden`.
+
+### M1/M2 — Web client · `0cbba04`
+- Home, lobby, council circle, painted scenes + weather, synthesised audio, chat with quote/pin/report, notebook, role card, results with The Truth timeline and accolades, tutorial, how-to-play, settings, mobile tabs.
+- Evidence: solo match played to the end in the browser pane; server-restart recovery verified; mobile 390×844 verified.
+- Defects fixed: SPA fallback served HTML for missing assets (blank page after rebuild); role card replayed on refresh; seats overlapping chat on short screens; tally overlapping seats; cramped mobile top bar.
+
+### M3/M4 — Tests, evidence board, docs · `this checkpoint`
+- 16 LLM adapter tests (timeouts, malformed output, injection containment, filtering, concurrency, isolation) + Veil self-outing filter.
+- Playwright E2E: home/360px, solo, two-browser multiplayer, tutorial, and a full unattended match to the results screen (3.1 min).
+- Evidence Board (corkboard + red string) in the notebook; room-level guard against bots echoing each other; server reads `.env`.
+- Rescue narration pluralised (and a dedicated final-night line); docs: rules, architecture, runbook, test matrix, content pipeline, README with captured screenshots.
+- Evidence: `pnpm typecheck` clean, `pnpm test` 104/104, `pnpm test:e2e` 5/5.
+
+### Known limitations
+- **Docker image build not verified on the build machine** (Docker engine was not running). The Dockerfile mirrors the verified local steps: `pnpm build` then the bundled server smoke-tested on its own (`/api/health`, SPA routes, 404 for missing assets).
+- **Balance:** 14-seat tables lean to the guests (66.6% in bot-vs-bot simulation, just outside the 35–65% band). Bot-vs-bot rates are a smoke signal; tune after human playtests (e.g. a 4th Veil agent at 14).
+- No public room browser yet: rooms are joined by code or invite link (the `PUBLIC_ROOMS` flag is reserved and has no effect).
+- One server process: rooms are not shared across instances, so scale vertically.

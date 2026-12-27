@@ -1,5 +1,11 @@
 import { buildApp } from './app';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { loadConfig } from './config';
+
+// Optional .env next to where the server is started (or ENV_FILE). Real environment variables win.
+const envFile = resolve(process.env.ENV_FILE ?? '.env');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig();
 const handle = await buildApp(config);

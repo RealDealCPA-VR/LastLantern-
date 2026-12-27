@@ -1603,8 +1603,8 @@
   margin-top: 22px;
   position: sticky;
   bottom: -26px;
-  padding: 14px 0 6px;
-  background: linear-gradient(0deg, rgba(10, 14, 17, 1) 60%, rgba(10, 14, 17, 0));
+  padding: 26px 0 8px;
+  background: linear-gradient(0deg, rgba(10, 14, 17, 1) 72%, rgba(10, 14, 17, 0));
 }
 .results-reopen {
   position: fixed;
@@ -1836,4 +1836,95 @@ html.high-contrast .chat-line.system {
   .seat-name {
     max-width: 74px;
   }
+}
+
+/* ----------------------------------------------------------- evidence board */
+
+.small-seg button {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+.corkboard {
+  position: relative;
+  aspect-ratio: 1;
+  margin-top: 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.05), transparent 40%),
+    repeating-radial-gradient(circle at 40% 60%, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, #6b4a2c, #4a3120);
+  box-shadow:
+    inset 0 0 0 6px #2b1d12,
+    inset 0 0 40px rgba(0, 0, 0, 0.55);
+}
+.corkboard > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.corkboard .string {
+  fill: none;
+  stroke: #c2413b;
+  stroke-width: 1.6;
+  opacity: 0.85;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+.corkboard .string.hit {
+  stroke: #ff6a5c;
+  stroke-width: 2.6;
+  opacity: 1;
+}
+.eb-card {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 5px 3px;
+  background: #efe6d2;
+  color: #2a1d12;
+  border-radius: 2px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.eb-card:nth-child(odd) {
+  transform: translate(-50%, -50%) rotate(2.5deg);
+}
+.eb-card svg {
+  border-radius: 2px;
+}
+.eb-card.removed {
+  filter: sepia(0.6) brightness(0.8);
+}
+.eb-card.mark-suspect {
+  box-shadow:
+    0 0 0 2px #e65a5a,
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.eb-card.mark-trust {
+  box-shadow:
+    0 0 0 2px #7cc79a,
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.eb-pin {
+  position: absolute;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a7a, #a3221c);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.eb-name {
+  font-size: 0.62rem;
+  font-weight: 700;
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eb-name b {
+  color: #a3221c;
 }

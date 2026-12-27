@@ -62,10 +62,15 @@ export const NARRATION = {
     'Indecision wins the vote. The guests trade looks that say more than the tally did.',
   ],
   rescueRadio: [
-    'The radio spits static. Rescue is {nights} nights out.',
-    'A voice breaks through the static for half a second, then nothing. {nights} nights until the road clears.',
-    'Searchlights flicker on the far ridge. {nights} nights, if the weather holds.',
-    'The radio crackles clearer than ever. {nights} more night before the rescue party arrives.',
+    'The radio spits static. Rescue is {nights} out.',
+    'A voice breaks through the static for half a second, then nothing. {nights} until the road clears.',
+    'Searchlights flicker on the far ridge. {nights} to go, if the weather holds.',
+    'The radio crackles clearer than ever. {nights} more before the rescue party arrives.',
+  ],
+  /** Dawn of the rescue night itself: the ballot today is the last one. */
+  rescueRadioFinal: [
+    'Engines on the ridge road. The rescue party reaches the lodge after today\'s vote. One more ballot.',
+    'The radio is clear at last: "Hold on until the vote. We\'re almost there."',
   ],
   endings: {
     veil_eliminated:

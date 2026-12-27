@@ -61,7 +61,7 @@ export function TopBar() {
           </h1>
           <div className="phase-sub">
             <span className={`rescue ${rescueSoon ? 'soon' : ''}`} title="The rescue party arrives when this reaches zero">
-              <Icon name="radio" size={14} /> {m.outcome ? 'The storm has passed' : m.rescueIn <= 0 ? 'Rescue is here' : `Rescue in ${m.rescueIn} night${m.rescueIn === 1 ? '' : 's'}`}
+              <Icon name="radio" size={14} /> {m.outcome ? 'The storm has passed' : m.rescueIn <= 0 ? 'Rescue after this vote' : `Rescue in ${m.rescueIn} night${m.rescueIn === 1 ? '' : 's'}`}
             </span>
             {!m.outcome && (
               <span className="ready-count" title="Living players ready to move on">

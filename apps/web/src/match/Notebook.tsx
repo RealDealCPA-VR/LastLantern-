@@ -5,6 +5,7 @@ import { Portrait } from '../art/Portrait';
 import { Icon } from '../art/Emblems';
 import { MARK_LABEL, useNotebook } from '../lib/notebook';
 import { nameMap } from '../lib/match';
+import { EvidenceBoard } from './EvidenceBoard';
 
 /** Private notebook: marks, free notes, pinned evidence and the vote ledger. Local only. */
 export function NotebookDrawer() {
@@ -40,6 +41,13 @@ export function NotebookDrawer() {
         </button>
       </header>
       <p className="hint">Only you can see this. It stays on this device.</p>
+
+      {ballots.length > 0 && (
+        <section className="nb-section">
+          <h3>Evidence board</h3>
+          <EvidenceBoard players={m.players} ballots={ballots} />
+        </section>
+      )}
 
       <section className="nb-section">
         <h3>Vote ledger</h3>

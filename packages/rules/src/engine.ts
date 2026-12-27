@@ -421,7 +421,10 @@ export function tick(prev: MatchState, now: number): TickResult {
       resolveNight(state, sink, now);
       if (!state.outcome) {
         const nights = rescueIn(state, round);
-        enterPhase(state, sink, 'dawn', round, now, fill(pickLine(NARRATION.rescueRadio, salt + round), { nights }));
+        const radio = nights > 0
+          ? fill(pickLine(NARRATION.rescueRadio, salt + round), { nights: `${nights} ${nights === 1 ? 'night' : 'nights'}` })
+          : pickLine(NARRATION.rescueRadioFinal, salt + round);
+        enterPhase(state, sink, 'dawn', round, now, radio);
       }
       break;
     }
