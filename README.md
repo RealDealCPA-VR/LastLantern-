@@ -166,11 +166,11 @@ pnpm test:e2e       # Playwright: solo, two-browser multiplayer, tutorial, a ful
 pnpm simulate       # 10,000 seeded bot games → docs/simulation-report.md
 ```
 
-> No browser for E2E? `pnpm exec playwright install chromium`, or use one you already have with `E2E_CHANNEL=msedge pnpm test:e2e`.
+> No browser for E2E? `pnpm exec playwright install chromium`, or use one you already have with `E2E_CHANNEL=msedge pnpm test:e2e`. To test a running deployment (for example the Docker container), set `E2E_BASE_URL=http://host:port`.
 
 Highlights:
 
-- **Simulation:** 10,000 games, **0 rule violations**, 0 hangs, and an overall split of 50.2% guests / 49.8% Veil.
+- **Simulation:** 10,000 games, **0 rule violations**, 0 hangs, and an overall split of 49.4% guests / 50.6% Veil, and every table size from 6 to 14 inside the PRD's 35–65% balance band.
 - **Leak tests:** every message every seat receives is serialised and scanned for roles, targets and seeds.
 - **Adversarial clients:** forged commands, replays, acting out of turn and cross-room access are all rejected.
 - **LLM adapter:** timeouts, malformed output, prompt injection and unsafe text all fall back cleanly.
@@ -201,7 +201,7 @@ Last Lantern is an original game. The world, characters, writing, 24 portraits, 
 
 | | |
 |---|---|
-| [Rules](docs/rules.md) | Ruleset `blackpine-1.0.0` in full |
+| [Rules](docs/rules.md) | Ruleset `blackpine-1.1.0` in full |
 | [Architecture](docs/architecture.md) | Packages, the hidden-information boundary, match lifecycle |
 | [Runbook](docs/runbook.md) | Hosting, config, AI voices, backups, troubleshooting |
 | [Test matrix](docs/test-matrix.md) | What is tested where, mapped to the PRD |

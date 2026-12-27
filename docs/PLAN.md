@@ -115,8 +115,11 @@ Entries are appended per milestone: what changed, evidence, defects, blockers.
 - Rescue narration pluralised (and a dedicated final-night line); docs: rules, architecture, runbook, test matrix, content pipeline, README with captured screenshots.
 - Evidence: `pnpm typecheck` clean, `pnpm test` 104/104, `pnpm test:e2e` 5/5.
 
+### Release verification · ruleset `blackpine-1.1.0`
+- **Docker verified:** `docker compose build` succeeds (374 MB image). A hardened container (non-root `node`, read-only root, `cap_drop ALL`, `no-new-privileges`) reports healthy, serves `/`, SPA routes and 404s for missing assets, passes **all 5 browser tests including a full match** via `E2E_BASE_URL`, and restores its rooms from the `/data` volume after `docker restart`.
+- **Balance fixed:** 14 seats compared three options (900 games each): current 70.9% guests, 4 Veil 35.9%, no Drifter 61.3%. Shipped no Drifter at 14 as ruleset 1.1.0. Full 10k run: 14 seats 58.9%, overall 49.4% / 50.6%, **no balance flags**, 0 violations.
+
 ### Known limitations
-- **Docker image build not verified on the build machine** (Docker engine was not running). The Dockerfile mirrors the verified local steps: `pnpm build` then the bundled server smoke-tested on its own (`/api/health`, SPA routes, 404 for missing assets).
-- **Balance:** 14-seat tables lean to the guests (66.6% in bot-vs-bot simulation, just outside the 35–65% band). Bot-vs-bot rates are a smoke signal; tune after human playtests (e.g. a 4th Veil agent at 14).
+- Balance numbers come from bot-vs-bot simulation; human playtests should confirm them (13–14 seats sit near 59% guests).
 - No public room browser yet: rooms are joined by code or invite link (the `PUBLIC_ROOMS` flag is reserved and has no effect).
 - One server process: rooms are not shared across instances, so scale vertically.

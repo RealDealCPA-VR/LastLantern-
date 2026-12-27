@@ -1,4 +1,4 @@
-# Rules — ruleset `blackpine-1.0.0`
+# Rules — ruleset `blackpine-1.1.0`
 
 Every match pins its ruleset version. Balance changes ship as a new version and never touch a match already in progress. The source of truth is `packages/content/src/roles.ts` (data) and `packages/rules/src/engine.ts` (behaviour). This page describes what they do.
 
@@ -36,7 +36,7 @@ The game checks for a winner after every night and every ballot. A match ends ex
 | 11 | 3 | 1 | 1 | 6 |
 | 12 | 3 | 1 | 1 | 7 |
 | 13 | 3 | 1 | 1 | 8 |
-| 14 | 3 | 1 | 1 | 9 |
+| 14 | 3 | 1 | 0 | 10 |
 
 Roles and seats are shuffled with a SHA-256 counter-mode DRBG seeded from 32 bytes of CSPRNG output.
 
@@ -84,6 +84,11 @@ Hosts may pick **Custom** timings within validated bounds (e.g. discussion 30–
 ## After the match
 
 Everything unlocks for seated players: every role, every Veil whisper and proposal, every shelter, every Drifter reading. The results screen turns this into **The truth, night by night**, plus accolades.
+
+## Changelog
+
+- **1.1.0.** At 14 seats the Drifter is replaced by a tenth Guest. In 10,000 simulated games the guests won 66–71% of 14-seat games under 1.0.0, outside the 35–65% target; under 1.1.0 they win 58.9%. Matches already running keep the ruleset they started with.
+- **1.0.0.** First release.
 
 ## Fair play
 

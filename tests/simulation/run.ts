@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { simulateMatch } from '../../packages/bots/src/index';
+import { DISTRIBUTIONS } from '../../packages/content/src/index';
 import type { Difficulty } from '../../packages/protocol/src/index';
 
 interface Row {
@@ -128,7 +129,7 @@ if (!isMainThread) {
   const guestsAll = rows.filter((r) => r.winner === 'guests').length;
   md += `\n## Overall\n\n- Guests win **${pct(guestsAll, total)}**, Veil win **${pct(total - guestsAll, total)}**\n`;
   md += `- Ballot ties: ${rows.reduce((a, r) => a + r.ties, 0)} · abstentions: ${rows.reduce((a, r) => a + r.abstentions, 0)}\n`;
-  md += `- Warden removed in ${pct(rows.filter((r) => r.wardenOut !== null).length, total)} of games · Drifter removed in ${pct(rows.filter((r) => r.drifterOut !== null).length, rows.filter((r) => r.seats >= 7).length)} of games with a Drifter\n`;
+  md += `- Warden removed in ${pct(rows.filter((r) => r.wardenOut !== null).length, total)} of games · Drifter removed in ${pct(rows.filter((r) => r.drifterOut !== null).length, rows.filter((r) => (DISTRIBUTIONS[r.seats]?.drifter ?? 0) > 0).length)} of games with a Drifter\n`;
   md += `- Mean simulated game time on this machine: ${avg(rows.map((r) => r.ms)).toFixed(1)} ms\n`;
   const outside = [];
   for (let s = 6; s <= 14; s++) {

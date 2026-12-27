@@ -1,10 +1,10 @@
 /**
- * Ruleset "blackpine-1.0.0" — roles, distributions and timings.
+ * Ruleset "blackpine-1.1.0" — roles, distributions and timings.
  * Every match pins RULESET_VERSION; balance changes ship as a new version and never
  * affect matches already in progress.
  */
 
-export const RULESET_VERSION = 'blackpine-1.0.0';
+export const RULESET_VERSION = 'blackpine-1.1.0';
 
 export type RoleId = 'guest' | 'veil' | 'warden' | 'drifter';
 export type Faction = 'guests' | 'veil';
@@ -96,7 +96,10 @@ export interface Distribution {
 export const MIN_SEATS = 6;
 export const MAX_SEATS = 14;
 
-/** PRD §4.2 starting distributions (experimental; subject to playtesting). */
+/**
+ * PRD §4.2 starting distributions, tuned by simulation (subject to human playtesting).
+ * 1.1.0: 14 seats drops the Drifter (guests won 70.9% → 61.3% in bot simulation; PRD band 35–65%).
+ */
 export const DISTRIBUTIONS: Record<number, Distribution> = {
   6: { veil: 1, warden: 1, drifter: 0, guest: 4 },
   7: { veil: 1, warden: 1, drifter: 1, guest: 4 },
@@ -106,7 +109,7 @@ export const DISTRIBUTIONS: Record<number, Distribution> = {
   11: { veil: 3, warden: 1, drifter: 1, guest: 6 },
   12: { veil: 3, warden: 1, drifter: 1, guest: 7 },
   13: { veil: 3, warden: 1, drifter: 1, guest: 8 },
-  14: { veil: 3, warden: 1, drifter: 1, guest: 9 },
+  14: { veil: 3, warden: 1, drifter: 0, guest: 10 },
 };
 
 export function distributionFor(seats: number): Distribution | null {

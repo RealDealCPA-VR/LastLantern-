@@ -130,4 +130,5 @@ To restore: stop the server, replace the file (and delete any `-wal`/`-shm` file
 | `ExperimentalWarning: SQLite` | Harmless on Node 22. The scripts pass `--disable-warning=ExperimentalWarning`. |
 | AI voices never appear | Check `/api/info` → `llm.available`. A non-local URL needs `LLM_ALLOW_REMOTE=true`. Check `/api/metrics` → `llm.timeouts`. |
 | `DEBUG_MATCHES` ignored | Intended: debug and seeded matches are refused when `NODE_ENV=production`. |
+| Test a live deployment | `E2E_BASE_URL=http://host:port pnpm test:e2e` runs the browser suite against it (no local server is started). |
 | E2E tests cannot find a browser | Run `pnpm exec playwright install chromium`, or use an installed browser with `E2E_CHANNEL=msedge` or `chrome`. |

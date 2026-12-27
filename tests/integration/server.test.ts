@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MatchStateView } from '@lastlantern/protocol';
+import { RULESET_VERSION } from '@lastlantern/content';
 import { PROFILE, TestClient, key, startServer, waitFor } from './helpers';
 
 const handles: { close: () => Promise<void> }[] = [];
@@ -320,7 +321,7 @@ describe('server: solo, reconnect and recovery', () => {
     const health = (await (await fetch(`${url}/api/health`)).json()) as { ok: boolean };
     expect(health.ok).toBe(true);
     const info = (await (await fetch(`${url}/api/info`)).json()) as { rulesetVersion: string };
-    expect(info.rulesetVersion).toBe('blackpine-1.0.0');
+    expect(info.rulesetVersion).toBe(RULESET_VERSION);
     const res = await fetch(`${url}/api/metrics`);
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
     expect(res.headers.get('cache-control')).toBe('no-store');
