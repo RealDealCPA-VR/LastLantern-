@@ -47,12 +47,19 @@ const BLOCK = [
   /\b(seed|server state|json)\b/i,
 ];
 
-export function filterMessage(raw: unknown, names: string[]): string | null {
+/** A Veil bot speaking in public must never out itself or its team, whatever the model says. */
+const VEIL_SELF_OUT = [
+  /\b(i am|i'm|im|we are|we're|as)\b[^.!?]{0,24}\bveil\b/i,
+  /\b(fellow (veil|agents?)|my (team|teammates?|partners?)|our (team|side|faction))\b/i,
+];
+
+export function filterMessage(raw: unknown, names: string[], opts: { veilPublic?: boolean } = {}): string | null {
   if (typeof raw !== 'string') return null;
   let t = raw.replace(/[\r\n]+/g, ' ').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
   t = t.replace(/^["“']|["”']$/g, '').trim();
   if (t.length < 2 || t.length > 280) return null;
   if (BLOCK.some((re) => re.test(t))) return null;
+  if (opts.veilPublic && VEIL_SELF_OUT.some((re) => re.test(t))) return null;
   // Must not speak "as" another player.
   if (names.some((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`, 'i').test(t))) return null;
   return t;
@@ -199,7 +206,8 @@ export class LlmGateway {
         return req.fallback;
       }
       const names = req.snapshot.state.players.map((p) => p.name);
-      const msg = filterMessage(parsed.message, names);
+      const veilPublic = req.channel === 'public' && req.snapshot.state.me.role === 'veil';
+      const msg = filterMessage(parsed.message, names, { veilPublic });
       if (!msg) {
         this.stats.filtered++;
         this.stats.fallbacks++;

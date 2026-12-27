@@ -496,6 +496,8 @@ export class Room {
     for (const [id, brain] of rt.bots) {
       for (const intent of brain.decide(now)) {
         if (intent.kind === 'chat' && intent.channel === 'public') {
+          // Two bots composing at the same moment can pick the same line; a parrot is a tell.
+          if (this.isEcho(intent.text)) continue;
           rt.botQueue.push({ botId: id, intent, phaseId: rt.state.phase.id, at: now });
         } else {
           this.applyBotIntent(id, intent, now);
@@ -534,6 +536,22 @@ export class Room {
         this.touch(now);
       }
     }
+  }
+
+  /** True when the line repeats something queued or said publicly in the recent transcript. */
+  private isEcho(text: string): boolean {
+    const rt = this.match!;
+    const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const key = norm(text);
+    if (rt.botQueue.some((q) => q.intent.kind === 'chat' && norm(q.intent.text) === key)) return true;
+    let seen = 0;
+    for (let i = rt.log.length - 1; i >= 0 && seen < 30; i--) {
+      const e = rt.log[i]!;
+      if (e.type !== 'chat.message' || e.data.channel !== 'public') continue;
+      seen++;
+      if (norm(e.data.text) === key) return true;
+    }
+    return false;
   }
 
   private releaseBotChat(botId: string, intent: BotIntent, now: number): void {

@@ -38,6 +38,7 @@ export function Home() {
       </header>
       <main id="main" className="home">
         <section className="hero">
+          <h1 className="sr-only">Last Lantern: Blackpine Retreat</h1>
           <TitleMark />
           <p className="hero-copy">
             Twelve old friends. One storm. Somewhere among them, the Veil is choosing who vanishes next. <strong>Keep the lanterns lit until rescue.</strong>

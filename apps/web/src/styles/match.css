@@ -1785,7 +1785,7 @@ html.high-contrast .chat-line.system {
   width: clamp(70px, 42cqh, 150px);
   height: auto;
 }
-@container (max-height: 430px) {
+@container (max-height: 340px) {
   .stage-center .center-narration {
     display: none;
   }

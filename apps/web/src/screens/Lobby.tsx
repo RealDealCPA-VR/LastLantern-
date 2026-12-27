@@ -41,6 +41,7 @@ export function Lobby() {
         </div>
       </header>
       <main id="main" className="lobby">
+        <h1 className="sr-only">Lobby, room {room.code}</h1>
         <section className="lobby-main">
           <InviteBar />
           <Roster isHost={isHost} planned={planned} />
