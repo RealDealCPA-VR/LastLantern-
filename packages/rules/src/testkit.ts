@@ -4,6 +4,8 @@ import { defaultConfig } from './config';
 import { seedFromLabel } from './rng';
 import type { AnyGameEvent, Command, MatchState, PlayerInit } from './types';
 
+type CommandInput = Command extends infer C ? (C extends Command ? Omit<C, 'phaseId'> & { phaseId?: number } : never) : never;
+
 /**
  * Test harness for deterministic scenarios. Not used by the server.
  */
@@ -62,7 +64,7 @@ export class Harness {
     }
   }
 
-  cmd(c: Omit<Command, 'phaseId'> & { phaseId?: number }) {
+  cmd(c: CommandInput) {
     const full = { phaseId: this.state.phase.id, ...c } as Command;
     const r = applyCommand(this.state, full, this.now);
     if (r.ok) {
@@ -72,7 +74,7 @@ export class Harness {
     return r;
   }
 
-  mustCmd(c: Omit<Command, 'phaseId'> & { phaseId?: number }) {
+  mustCmd(c: CommandInput) {
     const r = this.cmd(c);
     if (!r.ok) throw new Error(`command rejected: ${r.code} ${r.message}`);
     return r;

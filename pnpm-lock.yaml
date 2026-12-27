@@ -8,12 +8,30 @@ importers:
 
   .:
     devDependencies:
+      '@lastlantern/bots':
+        specifier: workspace:*
+        version: link:packages/bots
+      '@lastlantern/content':
+        specifier: workspace:*
+        version: link:packages/content
+      '@lastlantern/protocol':
+        specifier: workspace:*
+        version: link:packages/protocol
+      '@lastlantern/rules':
+        specifier: workspace:*
+        version: link:packages/rules
+      '@lastlantern/server':
+        specifier: workspace:*
+        version: link:apps/server
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4
       tsx:
         specifier: ^4.23.16
         version: 4.23.16

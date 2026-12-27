@@ -63,7 +63,12 @@ function roleVisibleTo(state: MatchState, viewerId: string | null, subjectId: st
   return null;
 }
 
-export function projectState(state: MatchState, viewerId: string | null, connected: ReadonlySet<string> = new Set()): MatchStateView {
+export function projectState(
+  state: MatchState,
+  viewerId: string | null,
+  connected: ReadonlySet<string> = new Set(),
+  assisted: ReadonlySet<string> = new Set(),
+): MatchStateView {
   const seated = viewerId !== null && state.players.some((p) => p.id === viewerId);
   const viewer = seated ? viewerId : null;
 
@@ -79,6 +84,7 @@ export function projectState(state: MatchState, viewerId: string | null, connect
     removedBy: p.removedBy,
     role: roleVisibleTo(state, viewer, p.id),
     connected: p.isBot || connected.has(p.id),
+    assisted: assisted.has(p.id),
   }));
 
   let me: MeView | null = null;
@@ -132,9 +138,16 @@ export function projectState(state: MatchState, viewerId: string | null, connect
   };
 }
 
-export function projectSnapshot(state: MatchState, log: readonly AnyGameEvent[], viewerId: string | null, now: number, connected?: ReadonlySet<string>): MatchSnapshot {
+export function projectSnapshot(
+  state: MatchState,
+  log: readonly AnyGameEvent[],
+  viewerId: string | null,
+  now: number,
+  connected?: ReadonlySet<string>,
+  assisted?: ReadonlySet<string>,
+): MatchSnapshot {
   return {
-    state: projectState(state, viewerId, connected),
+    state: projectState(state, viewerId, connected, assisted),
     events: projectEvents(log, viewerId, state),
     serverNow: now,
   };

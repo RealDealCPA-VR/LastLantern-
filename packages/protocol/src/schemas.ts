@@ -19,7 +19,24 @@ export const roomCode = z
 
 export const ProfileSchema = z.object({ name: displayName, avatar: avatarId });
 
-export const RoomCreateSchema = ProfileSchema;
+export const RoomCreateSchema = ProfileSchema.extend({
+  solo: z
+    .object({
+      seats: z.number().int().min(MIN_SEATS).max(MAX_SEATS),
+      speed: z.enum(['standard', 'fast', 'relaxed']),
+      difficulty: z.enum(['easy', 'normal', 'hard']),
+    })
+    .strict()
+    .optional(),
+  /** Developer-only; refused by production servers. */
+  debug: z
+    .object({
+      seed: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      timeScale: z.number().min(0.02).max(1).optional(),
+    })
+    .strict()
+    .optional(),
+}).strict();
 export const RoomJoinSchema = ProfileSchema.extend({
   code: roomCode,
   secret: z.string().max(64).regex(/^[A-Za-z0-9_-]*$/).optional(),

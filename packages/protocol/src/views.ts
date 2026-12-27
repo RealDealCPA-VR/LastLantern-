@@ -32,6 +32,8 @@ export interface PlayerView {
   /** Only present when the viewer is permitted to know it. */
   role: RoleId | null;
   connected: boolean;
+  /** A disclosed bot is temporarily playing this seat for a disconnected human. */
+  assisted: boolean;
 }
 
 export interface MeView {
@@ -125,6 +127,14 @@ export interface RoomView {
   matchId: string | null;
   matchesPlayed: number;
   takeoverOffers: { playerId: string; name: string }[];
+  notices: RoomNotice[];
+  solo: boolean;
+}
+
+export interface RoomNotice {
+  id: number;
+  at: number;
+  text: string;
 }
 
 export interface Ack<T = unknown> {
