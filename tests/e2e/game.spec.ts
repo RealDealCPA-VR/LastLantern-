@@ -149,3 +149,34 @@ test('rules and tutorial are reachable and complete', async ({ page }) => {
   await page.getByRole('button', { name: /See the truth/ }).click();
   await expect(page.getByRole('heading', { name: 'The guests prevail' })).toBeVisible();
 });
+
+test('every portrait in the picker can be chosen (the dialog is never trapped under the home cards)', async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 360, height: 780 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Change your portrait' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Choose your portrait' });
+    await expect(dialog).toBeVisible();
+    const options = dialog.getByRole('option');
+    const n = await options.count();
+    expect(n).toBeGreaterThan(20);
+    // Each option is the topmost element at its own centre: nothing on the page covers it.
+    const covered = await options.evaluateAll((els) =>
+      els
+        .filter((el) => {
+          el.scrollIntoView({ block: 'center' });
+          const b = el.getBoundingClientRect();
+          return !el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+        })
+        .map((el) => el.getAttribute('aria-label')),
+    );
+    expect(covered, `${size.width}px`).toEqual([]);
+    const last = options.nth(n - 1);
+    const label = await last.getAttribute('aria-label');
+    await last.click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Change your portrait' }).click();
+    await expect(page.getByRole('option', { name: label! })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+  }
+});

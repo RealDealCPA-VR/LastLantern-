@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { useStore } from '../store';
 import { Icon } from '../art/Emblems';
@@ -104,7 +105,9 @@ export function Modal({ title, onClose, children, wide = false, labelledBy }: { 
       prev?.focus?.();
     };
   }, [onClose]);
-  return (
+  // Rendered into <body> so no ancestor's stacking context (transform, backdrop-filter, animation) can trap the
+  // fixed overlay beneath later siblings — e.g. the portrait picker opened from the blurred profile card.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy ?? titleId} tabIndex={-1}>
         <header className="modal-head">
@@ -115,7 +118,8 @@ export function Modal({ title, onClose, children, wide = false, labelledBy }: { 
         </header>
         <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
